@@ -35,6 +35,8 @@ const SwitchStub = defineComponent({
   }),
 })
 
+// READ on the configuration of the realm, which the node asks for a check.
+const configReader = ref(true)
 const PolicyRow = compileClientComponent(new URL('./PolicyRow.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -44,6 +46,7 @@ const PolicyRow = compileClientComponent(new URL('./PolicyRow.vue', import.meta.
   '@/components/ui/Select.vue': moduleDefault(field('select')),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/ui/Textarea.vue': moduleDefault(field('textarea')),
+  '@/composables/aruna/identity': { hasRealmGrant: (suffix: string, need: string) => suffix === 'admin/config' && need === 'Read' && configReader.value },
   '@/composables/usePolicies': { usePolicies: () => ({ validatePolicy }) },
   '@/lib/utils': Utils,
   '@/lib/policies': Policies,
@@ -84,6 +87,7 @@ async function type(node: HostNode, value: string) {
 beforeEach(() => {
   validatePolicy.mockReset()
   removed.mockReset()
+  configReader.value = true
   updates.length = 0
   policy.value = { ...STORED }
 })
@@ -146,6 +150,15 @@ describe('a policy row', () => {
     await click(button(root, 'Check syntax'))
     expect(content(root)).toContain('The node is busy')
     expect(content(root)).not.toContain('Compiles')
+    app.unmount()
+  })
+
+  it('offers no check of the syntax to a group admin the node would refuse it', async () => {
+    configReader.value = false
+    const { root, app } = await mountApp(host(true, true))
+    expect(content(root)).not.toContain('Check syntax')
+    expect(byPlaceholder(root, 'no-public-writes').props.disabled).toBe(false)
+    expect(content(root)).toContain('Remove policy')
     app.unmount()
   })
 

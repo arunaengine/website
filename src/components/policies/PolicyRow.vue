@@ -8,6 +8,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref, watch } from 'vue'
 import { CheckCircle2, ChevronDown, Gavel, Trash2, XCircle } from '@lucide/vue'
+import { hasRealmGrant } from '@/composables/aruna/identity'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -166,7 +167,8 @@ async function check() {
       </label>
 
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" :disabled="checking || !policy.expression.trim()" @click="check">
+        <!-- The node checks an expression only for who may read the realm configuration. -->
+        <Button v-if="hasRealmGrant('admin/config', 'Read')" variant="outline" size="sm" :disabled="checking || !policy.expression.trim()" @click="check">
           {{ checking ? 'Checking…' : 'Check syntax' }}
         </Button>
         <span v-if="checkError" class="text-xs text-destructive">{{ checkError }}</span>
