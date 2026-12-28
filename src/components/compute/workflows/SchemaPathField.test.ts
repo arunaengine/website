@@ -66,4 +66,11 @@ describe('the focus target of a data input', () => {
     const typed = nodes(root).filter((node) => node.props.id === 'field-/reads')
     expect(typed.map((node) => node.tag)).toEqual(['input'])
   })
+
+  it('marks only the version that is gone where two versions of one file are listed', async () => {
+    const old = { bucket: 'raw', key: 'a.fastq.gz', version_id: 'v-old', source_node_id: null }
+    const { root } = await mountApp(SchemaPathField, { props: { field: field('file-path'), pins: [old, { ...old, version_id: 'v-new' }], gone: [old] } })
+    const rows = nodes(root).filter((node) => node.tag === 'li').map((row) => content(row))
+    expect(rows.map((row) => row.includes('No longer found'))).toEqual([true, false])
+  })
 })

@@ -18,7 +18,7 @@ import BucketChooser from './BucketChooser.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
-import { isFastq } from '@/lib/workflows/sampleSheet'
+import { holdsPin, isFastq } from '@/lib/workflows/sampleSheet'
 import { fieldKind, takesText, type FormField } from '@/lib/workflows/schemaForm'
 import { Files, FolderOpen, Package, Table2, X } from '@lucide/vue'
 
@@ -31,7 +31,7 @@ const props = defineProps<{
   many?: boolean
   invalid?: boolean
   /** Addresses of picks their bucket no longer lists, such as inputs taken over from an earlier run. */
-  gone?: string[]
+  gone?: PinnedInput[]
   /** The value is an address to type as well as pick, as a start by hand sends it; no sample sheet is built. */
   typed?: boolean
 }>()
@@ -113,7 +113,7 @@ function remove(index: number) {
           <div class="min-w-0 flex-1 space-y-0.5">
             <MiddleText :text="`s3://${pin.bucket}/${pin.key}`" :tail="nameTail(pin.key)" class="font-mono text-foreground" />
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span v-if="gone?.includes(`s3://${pin.bucket}/${pin.key}`)" class="text-destructive" data-gone>No longer found</span>
+              <span v-if="gone && holdsPin(gone, pin)" class="text-destructive" data-gone>No longer found</span>
               <span v-else-if="pin.version_id" class="hash text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
               <span v-else class="text-muted-foreground">Latest at run start</span>
               <NodeLabel v-if="pin.source_node_id" :node-id="pin.source_node_id" size="sm" />

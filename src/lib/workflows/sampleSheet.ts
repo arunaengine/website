@@ -17,6 +17,9 @@ export function addressOf(pin: PinnedInput, holder: string | null): string {
 // A pick is one file only on its own node; buckets of one name on two nodes are not the same.
 const fileKey = (pin: PinnedInput) => `${pin.source_node_id ?? ''}|${pin.bucket}/${pin.key}`
 
+/** Whether `pins` holds exactly this version of the file. */
+export const holdsPin = (pins: readonly PinnedInput[], pin: PinnedInput) => pins.some((own) => fileKey(own) === fileKey(pin) && own.version_id === pin.version_id)
+
 export interface SheetRow {
   sample: string
   /** The first read, or the only one of a single-end sample. */

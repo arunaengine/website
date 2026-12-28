@@ -25,7 +25,7 @@ const props = defineProps<{
   /** Only the data inputs and required values, or only the optional settings; both when left out. */
   part?: 'inputs' | 'settings'
   /** Addresses of chosen inputs their bucket no longer lists. */
-  gone?: string[]
+  gone?: PinnedInput[]
 }>()
 const emit = defineEmits<{
   (e: 'set', pointer: string, value: unknown): void

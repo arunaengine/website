@@ -924,11 +924,26 @@ describe('Run again fills the launch page from the run', () => {
     const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
     await settle()
 
-    expect(launch.gone.value).toContain('s3://reads/run/S1.fastq.gz')
+    expect(launch.gone.value).toEqual([READS])
     expect(launch.bindings.value['/reads']).toEqual(READS)
     await expect(launch.submit()).resolves.toBeNull()
     expect(launch.submitError.value).toBe('Remove the inputs that are no longer found first.')
     expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('starts with the newer version of a file whose old version is gone', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    vi.mocked(Objects.headObject).mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+    expect(launch.gone.value).toHaveLength(1)
+    launch.bind('/reads', [{ ...READS, version_id: 'v-new' }], false)
+    await settle()
+
+    expect(launch.gone.value).toEqual([])
+    await expect(launch.submit()).resolves.toMatchObject({ run: { run_id: 'R1' } })
+    expect(vi.mocked(Api.startWorkflowRun).mock.calls[0]![0].inputs).toEqual({ '/reads': { ...READS, version_id: 'v-new' } })
     scope.stop()
   })
 

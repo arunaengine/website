@@ -50,7 +50,7 @@ import {
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
 import { fillFromRun, launchVersion, takesData } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
-import { addressOf } from '@/lib/workflows/sampleSheet'
+import { addressOf, holdsPin } from '@/lib/workflows/sampleSheet'
 import { isHiddenBucket } from '@/lib/workspaces'
 import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
@@ -219,8 +219,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const unknownVersion = ref<string | null>(null)
   const filledFrom = shallowRef<FilledFrom | null>(null)
   const fillError = ref<string | null>(null)
-  /** Addresses of inputs taken over from a run that their bucket no longer lists. */
-  const gone = ref<string[]>([])
+  const lostPins = shallowRef<PinnedInput[]>([])
+  /** Versions taken over from a run that their node no longer has, as long as the form names them. */
+  const gone = computed(() => lostPins.value.filter((pin) => holdsPin(Object.values(bindings.value).flat(), pin)))
   /** Inputs of a run whose presence could not be checked. */
   const unchecked = ref<string[]>([])
 
@@ -332,7 +333,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
         return
       }
       filledFrom.value = null
-      gone.value = []
+      lostPins.value = []
       unchecked.value = []
       applyHandoff(document, epoch)
       if (!run) applyRemembered(document)
@@ -457,7 +458,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }))
     if (id !== loadGeneration) return
     const at = (pin: PinnedInput) => `s3://${pin.bucket}/${pin.key}`
-    gone.value = answers.filter((entry) => entry.found === false).map((entry) => at(entry.pin))
+    lostPins.value = answers.filter((entry) => entry.found === false).map((entry) => entry.pin)
     unchecked.value = answers.filter((entry) => entry.found === null).map((entry) => at(entry.pin))
   }
 
@@ -880,8 +881,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       submitError.value = 'Fill in the required values first.'
       return null
     }
-    const listed = new Set(Object.values(body.inputs ?? {}).flat().map((pin) => `s3://${pin.bucket}/${pin.key}`))
-    if (gone.value.some((address) => listed.has(address))) {
+    if (gone.value.some((pin) => holdsPin(Object.values(body.inputs ?? {}).flat(), pin))) {
       submitError.value = 'Remove the inputs that are no longer found first.'
       return null
     }

@@ -263,7 +263,7 @@ async function run() {
               {{ formatCount(launch.filledFrom.value.left.length) }} {{ launch.filledFrom.value.left.length === 1 ? 'input of the run fits' : 'inputs of the run fit' }} no input of version {{ launch.version.value }}: {{ launch.filledFrom.value.left.join(', ') }}.
             </Notice>
             <Notice v-if="launch.gone.value.length" tone="warning" class="mb-4" data-gone-notice>
-              {{ list(launch.gone.value) }} {{ launch.gone.value.length === 1 ? 'is' : 'are' }} no longer found. Remove {{ launch.gone.value.length === 1 ? 'it' : 'them' }} and choose other data.
+              {{ list(launch.gone.value.map((pin) => `s3://${pin.bucket}/${pin.key}`)) }} {{ launch.gone.value.length === 1 ? 'is' : 'are' }} no longer found. Remove {{ launch.gone.value.length === 1 ? 'it' : 'them' }} and choose other data.
             </Notice>
             <p v-if="launch.unchecked.value.length" class="mb-4 text-xs text-muted-foreground">Whether {{ list(launch.unchecked.value) }} still {{ launch.unchecked.value.length === 1 ? 'exists' : 'exist' }} could not be checked.</p>
             <Notice v-if="versionText" tone="info" class="mb-4" data-version-note>{{ versionText }}</Notice>
