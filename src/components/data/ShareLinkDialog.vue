@@ -147,6 +147,10 @@ async function revoke(share: ShareInfo) {
     await revokeShare(share.id, await shareClient(props.nodeId))
     const at = new Date().toISOString()
     existing.value = existing.value.map((entry) => (entry.id === share.id ? { ...entry, status: 'revoked', revoked_at: at } : entry))
+    if (created.value?.share.id === share.id) {
+      created.value = null
+      copied.value = false
+    }
     revoking.value = null
   } catch (cause) {
     existingError.value = shareErrorMessage(cause)

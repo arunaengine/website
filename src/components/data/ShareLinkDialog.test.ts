@@ -155,6 +155,30 @@ describe('ShareLinkDialog', () => {
     expect(nodes(root).filter((node) => node.tag === 'button' && content(node) === 'Revoke')).toHaveLength(0)
   })
 
+  it('takes the link that was just made away once it is revoked', async () => {
+    answers.push({ body: { shares: [share({ id: 'S2' })] } }, { body: { share: share(), token: 'S1.secret' } }, { status: 204 }, { status: 204 }, { body: { share: share({ id: 'S5' }), token: 'S5.secret' } })
+    const { root } = await open({ kind: 'folder', bucket: 'data', prefix: 'results/' })
+    await click(button(root, 'Create link'))
+    await vi.waitFor(() => expect(content(root)).toContain('Copy link'))
+    await click(button(root, 'Copy link'))
+    const shown = () => nodes(root).find((node) => node.tag === 'input' && node.props.id === 'share-link-url')?.props['model-value']
+
+    // Revoking an older link leaves the new one alone.
+    await click(button(root, 'Revoke'))
+    await confirmAsked(root, 'Revoke this link')
+    expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S2', method: 'DELETE' })
+    expect(shown()).toBe('https://portal.test/s/node-local#S1.secret')
+
+    await click(button(root, 'Revoke'))
+    await confirmAsked(root, 'Revoke this link')
+    expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S1', method: 'DELETE' })
+    expect(shown()).toBeUndefined()
+
+    await click(button(root, 'Create link'))
+    await vi.waitFor(() => expect(shown()).toBe('https://portal.test/s/node-local#S5.secret'))
+    expect(button(root, 'Copy link')).toBeTruthy()
+  })
+
   it('forgets the question about a link once the dialog shows another item', async () => {
     answers.push({ body: { shares: [share()] } }, { body: { shares: [] } })
     const target = shallowRef<Record<string, unknown>>({ kind: 'folder', bucket: 'data', prefix: 'results/' })
