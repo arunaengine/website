@@ -789,6 +789,24 @@ describe('createNotebookSession', () => {
     scope.stop()
   })
 
+  it('saves the output again when a refusal comes after a save', async () => {
+    const { notebook, session: store, scope } = await setup()
+    notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })
+    session.getSessionState.mockResolvedValue(state())
+    await store.attachSaved()
+    const cell = notebook.cells.value[0]
+    notebook.appendOutput(cell.id, { output_type: 'stream', name: 'stdout', text: 'previous result' })
+    session.runSessionCell.mockImplementation(async () => {
+      await notebook.save()
+      throw new ApiError(429, 'queue full')
+    })
+
+    await store.runCell(cell.id, 'print(1)')
+
+    expect(notebook.dirty.value).toBe(true)
+    scope.stop()
+  })
+
   it.each(['interrupt', 'end'] as const)('stops remaining submissions on %s', async (action) => {
     const { notebook, session: store, scope } = await setup()
     notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })

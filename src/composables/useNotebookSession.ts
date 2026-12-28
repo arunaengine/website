@@ -529,6 +529,8 @@ export function createNotebookSession(notebook: NotebookStore) {
       if (cause instanceof ApiError && cause.status < 500 && cell && !cell.outputs.length) {
         cell.outputs = outputs
         cell.execution_count = count
+        // The cleared cell may be saved already.
+        notebook.markChanged()
         notebook.flushCopy()
       }
       setCellState(cellId, before)
