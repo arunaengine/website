@@ -409,6 +409,7 @@ describe('switching the source', () => {
     await typeValue(element(root, (node) => node.props.placeholder === 'Detected from files'), 'main.nf')
     await click(button(root, 'Upload files'))
     await click(button(root, 'Pick files'))
+    await typeValue(element(root, (node) => node.props['aria-label'] === 'Workflow name'), 'Count reads')
     await click(button(root, 'Check'))
     await flush()
     const files = [{ path: 'main.nf', content: 'workflow {}' }]
