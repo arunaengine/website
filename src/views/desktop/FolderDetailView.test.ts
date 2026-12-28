@@ -317,6 +317,16 @@ describe('folder entries', () => {
     mounted.app.unmount()
   })
 
+  it('accepts a failure of a file that is not on this computer', async () => {
+    entries.mockResolvedValue({ entries: [entry({ path: 'notes/far.md', state: 'error', local: null })], next_cursor: null })
+    const mounted = await mount()
+
+    await click(rowButton(mounted.root, 'notes/far.md', 'Mark handled'))
+
+    expect(entryAction).toHaveBeenCalledWith('f1', 'notes/far.md', 'resolve', null)
+    mounted.app.unmount()
+  })
+
   it('keeps both copies of a conflict through the existing resolve action', async () => {
     const mounted = await mount()
 

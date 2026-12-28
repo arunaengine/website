@@ -439,7 +439,7 @@ export async function listEntries(
 export async function applyEntryAction(
   folderId: string,
   path: string,
-  body: { action: EntryAction; expected: ActionExpectation },
+  body: { action: EntryAction; expected?: ActionExpectation },
   client: DeviceClient,
 ): Promise<FolderEntry> {
   const route = `/device/folders/${encodeURIComponent(folderId)}/entries/${encodeURIComponent(path)}/actions`

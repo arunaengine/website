@@ -215,7 +215,8 @@ async function act(entry: FolderEntry, action: EntryAction): Promise<void> {
   actionError.value = null
   const folder = folderId.value
   const expected = entryExpectation(entry)
-  if (!expected) {
+  // A failure is only accepted, which touches no file, so it needs none to be here.
+  if (!expected && entry.state !== 'error') {
     actionError.value = 'This computer has not hashed that file yet, so nothing can be applied to it. Sync the folder and try again.'
     return
   }

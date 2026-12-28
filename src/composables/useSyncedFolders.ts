@@ -125,9 +125,9 @@ function entryAction(
   folderId: string,
   path: string,
   action: EntryAction,
-  expected: ActionExpectation,
+  expected: ActionExpectation | null,
 ) {
-  return track(() => folderAction(folderId, () => applyEntryAction(folderId, path, { action, expected }, client())))
+  return track(() => folderAction(folderId, () => applyEntryAction(folderId, path, { action, expected: expected ?? undefined }, client())))
 }
 
 /** Replaces every pending file in the folder; `confirm` is the folder name. */
