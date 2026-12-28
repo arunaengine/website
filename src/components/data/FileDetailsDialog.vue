@@ -105,7 +105,7 @@ const { currentUser, apiBaseUrl, authToken, nodeInfo, getFileOrigin } = useAruna
 const { shown } = usePortalFeatures()
 const { displayName: nodeName } = useRealmNodes()
 const { leave } = useAssistantObject()
-const head = ref<{ contentType?: string; versionId?: string; metadata?: Record<string, string> } | null>(null)
+const head = ref<{ contentType?: string; versionId?: string; lastModified?: Date; metadata?: Record<string, string> } | null>(null)
 const headError = ref<string | null>(null)
 const headBusy = ref(false)
 // A version chosen in the Versions tab; the Preview and Storage tabs follow it.
@@ -136,7 +136,7 @@ async function plainDownload(object: { key: string; name: string }) {
 }
 const locked = useLockedBucket(computed(() => (props.open && !props.folder ? props.bucket : '')), computed(() => props.nodeId ?? null), computed(() => props.groupId), plainDownload)
 const shownSize = computed(() => pinnedSize.value ?? props.size)
-const shownModified = computed(() => props.lastModified)
+const shownModified = computed(() => (pinnedVersion.value ? head.value?.lastModified : props.lastModified))
 const currentVersion = computed(() => pinnedVersion.value ?? head.value?.versionId ?? null)
 // Preview is a mode of this dialog, not a tab: it fills the frame under the
 // same header, and the tabs are one click away.
@@ -164,9 +164,9 @@ async function loadHead() {
   }
   headBusy.value = true
   try {
-    const response = await s3.headObject(props.bucket, props.objectKey, props.nodeId ?? null)
+    const response = await s3.headObject(props.bucket, props.objectKey, props.nodeId ?? null, pinnedVersion.value ?? undefined)
     if (seq !== headSeq) return
-    head.value = { contentType: response.contentType, versionId: response.versionId, metadata: response.metadata }
+    head.value = { contentType: response.contentType, versionId: response.versionId, lastModified: response.lastModified, metadata: response.metadata }
   } catch (err) {
     if (seq !== headSeq) return
     head.value = null
@@ -296,6 +296,7 @@ async function loadReferences() {
 watch(
   () => [props.open, props.bucket, props.objectKey, props.nodeId, props.revision, props.versionId],
   () => {
+    if (pinnedVersion.value !== (props.versionId ?? null)) head.value = null
     pinnedVersion.value = props.versionId ?? null
     pinnedSize.value = undefined
     if (props.open) {
@@ -320,9 +321,16 @@ watch(
   },
 )
 
-function previewVersion(versionId: string, size?: number) {
+// The details of the version shown before are dropped until those of this one are read.
+function pinVersion(versionId: string | null, size?: number) {
   pinnedVersion.value = versionId
   pinnedSize.value = size
+  head.value = null
+  void loadHead()
+}
+
+function previewVersion(versionId: string, size?: number) {
+  pinVersion(versionId, size)
   emit('update:tab', 'preview')
 }
 
@@ -411,7 +419,7 @@ const generalItems = computed<Detail[]>(() => [
     <div v-if="previewMode" class="flex h-full min-h-[60dvh] flex-col gap-3">
       <p v-if="pinnedVersion" class="text-xs text-muted-foreground">
         Showing version <span class="hash break-all">{{ pinnedVersion }}</span>.
-        <button type="button" class="underline" @click="pinnedVersion = null; pinnedSize = undefined">Show the current version</button>
+        <button type="button" class="underline" @click="pinVersion(null)">Show the current version</button>
       </p>
       <PreviewBody
         class="flex-1"
@@ -509,7 +517,7 @@ const generalItems = computed<Detail[]>(() => [
           v-if="props.open && !props.folder"
           class="mt-4"
           :target="{ bucket: props.bucket, key: props.objectKey, versionId: pinnedVersion, node: props.nodeId ?? null }"
-          :modified="props.lastModified"
+          :modified="shownModified"
           @origin="(value) => (origin = value)"
         >
           <template v-if="checksums.length || currentVersion" #technical>

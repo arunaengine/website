@@ -249,7 +249,7 @@ describe('file details storage tab', () => {
     activeContext.value = { nodeId: 'node-1', groupId: 'g-1' }
     headObject.mockRejectedValueOnce(new Error('wrong node session'))
     const { root } = await mount('general', { nodeId: 'node-2' }, [{ type: 'sha256', checksum: 'abc123' }])
-    expect(headObject).toHaveBeenCalledWith('reef-survey', 'raw/reads.fastq', 'node-2')
+    expect(headObject).toHaveBeenCalledWith('reef-survey', 'raw/reads.fastq', 'node-2', undefined)
 
     activeContext.value = { nodeId: 'node-2', groupId: 'g-1' }
     await vi.waitFor(() => expect(content(root)).toContain('abc123'))
@@ -377,6 +377,44 @@ describe('file details preview mode', () => {
     await click(button(root, 'Show the current version'))
     expect(preview().props['data-preview-version']).toBeNull()
     expect(preview().props['data-preview-size']).toBe(50 * 1024 * 1024)
+  })
+})
+
+describe('file details of an older version', () => {
+  it('shows the date, type and metadata of the shown version, and none while they are not known', async () => {
+    const tab = ref('versions')
+    let answer: (value: unknown) => void = () => undefined
+    headObject.mockReset().mockImplementation((_bucket: string, _key: string, _node: string | null, version?: string) =>
+      version
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve({ contentType: 'text/current', versionId: '01J000000000000000000HEAD', metadata: { sample: 'new' } }))
+    apiRequest.mockResolvedValue({ checksums: [] })
+    const host = defineComponent({
+      setup: () => () => h(dialog, {
+        open: true, tab: tab.value, bucket: 'reef-survey', objectKey: 'raw/reads.fastq', name: 'reads.fastq',
+        lastModified: new Date(2026, 9, 20, 12), nodeId: null, groupId: 'g-1', 'onUpdate:tab': (value: string) => (tab.value = value),
+      }),
+    })
+    const { root } = await mountApp(host)
+    await flush()
+    const day = (date: number) => Utils.formatDateTime(new Date(2026, 9, date, 12))
+
+    await click(element(root, (node) => node.props['data-pick-version'] !== undefined))
+    tab.value = 'general'
+    await flush()
+    expect(headObject).toHaveBeenLastCalledWith('reef-survey', 'raw/reads.fastq', null, '01J000000000000000000OLD1')
+    for (const current of [day(20), 'text/current', 'sample']) expect(content(root)).not.toContain(current)
+
+    answer({ contentType: 'text/older', versionId: '01J000000000000000000OLD1', lastModified: new Date(2026, 9, 3, 12), metadata: { sample: 'old' } })
+    await flush()
+    for (const older of [day(3), 'text/older', 'Metadatasampleold']) expect(content(root)).toContain(older)
+
+    tab.value = 'preview'
+    await flush()
+    await click(button(root, 'Show the current version'))
+    tab.value = 'general'
+    await flush()
+    for (const current of [day(20), 'text/current', 'Metadatasamplenew']) expect(content(root)).toContain(current)
   })
 })
 
