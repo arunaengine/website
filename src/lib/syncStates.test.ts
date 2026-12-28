@@ -73,6 +73,11 @@ describe('folder item chips', () => {
     })
   })
 
+  it('says why a paused folder could not be resumed', () => {
+    const chip = itemChip({ kind: 'folder', folder: folder({ state: 'paused' }), actionError: 'the node is busy' })
+    expect(chip).toMatchObject({ label: 'Paused', detail: 'the node is busy' })
+  })
+
   it('shows cleanup before stale folder activity', () => {
     const value = folder({
       state: 'deleting',

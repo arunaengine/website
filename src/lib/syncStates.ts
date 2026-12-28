@@ -63,7 +63,7 @@ export function itemChip(item: SyncItem): ItemChip {
   }
 
   const { folder } = item
-  if (folder.state === 'paused') return { label: 'Paused', variant: toneVariant('idle') }
+  if (folder.state === 'paused') return { label: 'Paused', variant: toneVariant('idle'), ...(item.actionError ? { detail: item.actionError } : {}) }
   if (folder.state === 'deleting') return { label: 'Deleting', variant: toneVariant('progress') }
   if (folder.state === 'binding') {
     if (!folder.last_error) return { label: 'Linking', variant: toneVariant('progress') }
