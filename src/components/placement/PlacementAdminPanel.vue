@@ -27,6 +27,7 @@ import {
   locationPins,
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
+import { createOperationId } from '@/lib/placementPolicies'
 import { spaced, truncateMiddle } from '@/lib/utils'
 import { ChevronDown, FileJson2, Folder, Globe, Layers, ListTodo, MapPin, MapPinCheck, Plus, Save, ShieldCheck, Trash2, UserRound, Users } from '@lucide/vue'
 
@@ -178,7 +179,7 @@ function createStrategy() {
   creatingStrategy.value = true
   selectedStrategyId.value = ''
   strategyDraft.value = {
-    strategy_id: '',
+    strategy_id: createOperationId(),
     name: 'New rule',
     replica_count: 3,
     distinct_locations: true,

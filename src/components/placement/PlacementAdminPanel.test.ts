@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NO_MANAGEMENT_NODE_MESSAGE, apiErrorMessage, type RealmPlacementStrategy } from '@/lib/api'
 import { placementMutationErrorMessage } from '@/composables/usePlacement'
 import * as Placement from '@/lib/placement'
+import * as PlacementPolicies from '@/lib/placementPolicies'
 import type { RealmPlacementConfigResponse } from '@/lib/placement'
 
 const familyId = '01J00000000000000000000000'
@@ -178,6 +179,7 @@ const PlacementAdminPanel = compileClientComponent(
     },
     '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => (id === 'n1' ? 'Giessen main' : id) }) },
     '@/lib/placement': Placement,
+    '@/lib/placementPolicies': PlacementPolicies,
     '@lucide/vue': icons,
   },
 )
@@ -400,6 +402,18 @@ describe('record placement run family controls', () => {
     await press(button(mounted.root, 'Cancel'))
     expect(() => button(mounted.root, 'Reset')).toThrow()
     expect(mutateRealmPlacement).not.toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
+  it('gives a new rule an id that the node takes', async () => {
+    const mounted = await mountPanel(familyId)
+    await press(button(mounted.root, 'New rule'))
+    mutateRealmPlacement.mockResolvedValueOnce(placementConfig(familyId))
+    await press(button(mounted.root, 'Save'))
+    expect(mutateRealmPlacement).toHaveBeenCalledWith({
+      mutation: 'upsert_strategy',
+      strategy: expect.objectContaining({ strategy_id: expect.stringMatching(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/) }),
+    })
     mounted.app.unmount()
   })
 
