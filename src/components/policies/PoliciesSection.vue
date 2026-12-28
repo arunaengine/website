@@ -104,7 +104,12 @@ async function load(): Promise<boolean> {
   }
 }
 
-watch(() => [props.scope, props.groupId], () => void load(), { immediate: true })
+watch(() => [props.scope, props.groupId], () => {
+  // Edits belong to the scope they were made in.
+  stored.value = []
+  draft.value = []
+  void load()
+}, { immediate: true })
 // Unsaved edits stay when the page is refreshed.
 watch(() => props.revision, () => {
   if (!dirty.value) void load()
@@ -190,7 +195,7 @@ const lists = computed(() => {
     <div v-else-if="loading && !draft.length" class="space-y-2">
       <Skeleton v-for="n in 3" :key="n" class="h-14 w-full" />
     </div>
-    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
+    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="reloadKeepingEdits" />
 
     <template v-else>
     <SectionRow v-if="bare" :title="heading" :icon="Gavel">

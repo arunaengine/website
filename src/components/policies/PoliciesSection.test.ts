@@ -42,7 +42,11 @@ const PoliciesSection = compileClientComponent(new URL('./PoliciesSection.vue', 
   '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [props.title, 'None', slots.actions?.()]) })),
   '@/components/settings/SettingsFold.vue': moduleDefault(titled('section')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
-  '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
+  '@/components/ui/ErrorPanel.vue': moduleDefault(defineComponent({
+    props: { message: String },
+    emits: ['retry'],
+    setup: (props, { emit }) => () => h('p', [props.message, h('button', { onClick: () => emit('retry') }, 'Try again')]),
+  })),
   '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),
   '@/components/ui/Notice.vue': moduleDefault(titled('div')),
   '@/components/policies/PolicyRow.vue': moduleDefault(RowStub),
@@ -135,6 +139,40 @@ describe('the request policies of a scope', () => {
     await click(reloads.at(-1)!)
     expect(rowOpenStates(root)).toEqual([{ name: 'theirs', open: 'false' }, { name: 'named', open: 'false' }, { name: 'named', open: 'true' }])
     expect(button(root, 'Save policies').props.disabled).toBe(false)
+    app.unmount()
+  })
+
+  it('keeps the edits when the reload fails and is tried again', async () => {
+    setRealmPolicies.mockRejectedValueOnce(new ApiError(409, 'stale'))
+    const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
+    await click(button(root, 'Fill no-public'))
+    await click(button(root, 'New policy'))
+    await click(button(root, 'Fill new'))
+    await click(button(root, 'Save policies'))
+    getRealmPolicies.mockRejectedValueOnce(new Error('The node did not answer.'))
+    const reloads = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Reload')
+    await click(reloads.at(-1)!)
+    expect(content(root)).toContain('The node did not answer.')
+
+    getRealmPolicies.mockResolvedValue({ policies: [{ ...STORED, policy_id: 'p3', name: 'theirs' }, STORED], set_hash: 'h3' })
+    await click(button(root, 'Try again'))
+    expect(rows(root)).toEqual(['theirs', 'named', 'named'])
+    expect(button(root, 'Save policies').props.disabled).toBe(false)
+    app.unmount()
+  })
+
+  it('takes no edit of one group to another whose policies are read at the second try', async () => {
+    getGroupPolicies.mockResolvedValueOnce({ policies: [STORED], set_hash: 'g1' })
+    const groupId = ref('g1')
+    const { root, app } = await mountApp(defineComponent(() => () => h(PoliciesSection, { scope: 'group', groupId: groupId.value, canAdmin: true })))
+    await click(button(root, 'New policy'))
+    await click(button(root, 'Fill new'))
+    getGroupPolicies.mockRejectedValueOnce(new Error('The node did not answer.'))
+    groupId.value = 'g2'
+    await flush()
+    getGroupPolicies.mockResolvedValueOnce({ policies: [{ ...STORED, policy_id: 'p2', name: 'theirs' }], set_hash: 'g2' })
+    await click(button(root, 'Try again'))
+    expect(rows(root)).toEqual(['theirs'])
     app.unmount()
   })
 
