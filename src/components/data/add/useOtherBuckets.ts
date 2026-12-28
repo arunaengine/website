@@ -136,9 +136,9 @@ export function useOtherBuckets(options: {
   // Sync semantics map source-prefix remainders under the target prefix, so a
   // folder lands as `<current prefix><folder>/…` and an exact object key (its
   // remainder is empty) as `<current prefix><name>`.
-  function otherTargetPrefix(row: OtherBucketRow): string {
+  function otherTargetPrefix(row: OtherBucketRow, prefix = options.prefix.value): string {
     const base = row.sourcePrefix.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? row.sourcePrefix
-    return row.isPrefix ? `${options.prefix.value}${base}/` : `${options.prefix.value}${base}`
+    return row.isPrefix ? `${prefix}${base}/` : `${prefix}${base}`
   }
 
   function syncCreateError(err: unknown): string {
@@ -161,7 +161,11 @@ export function useOtherBuckets(options: {
   /** Resolves to true when at least one relationship was created. */
   async function createOtherRelationships(): Promise<boolean> {
     const targetNode = options.nodeId?.value || realmNodes.localNodeId.value
-    if (!targetNode || !options.bucket.value || otherBusy.value) return false
+    // The dialog can close and open on another folder while the import runs.
+    const bucket = options.bucket.value
+    const prefix = options.prefix.value
+    if (!targetNode || !bucket || otherBusy.value) return false
+    const plain = new Set(otherRows.value.filter((row) => row.plaintext && offerPlaintext(row)))
     const epoch = sessionEpoch.value
     const apiBase = apiBaseUrl.value
     otherBusy.value = true
@@ -182,10 +186,10 @@ export function useOtherBuckets(options: {
           await createSyncRelationship(
             {
               source: { bucket: row.bucket, prefix: row.sourcePrefix },
-              target: { node_id: targetNode, bucket: options.bucket.value, prefix: otherTargetPrefix(row) },
+              target: { node_id: targetNode, bucket, prefix: otherTargetPrefix(row, prefix) },
               mode: row.mode,
               reference_handling: row.mode === 'reference' ? 'preserve' : 'materialize',
-              ...(row.plaintext && offerPlaintext(row) ? { plaintext: true } : {}),
+              ...(row.plaintext && (plain.has(row) || offerPlaintext(row)) ? { plaintext: true } : {}),
             },
             sourceApiBase ? { baseUrl: sourceApiBase } : {},
           )

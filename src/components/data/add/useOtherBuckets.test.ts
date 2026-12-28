@@ -83,6 +83,35 @@ describe('imports from other buckets', () => {
     }
   })
 
+  it('puts every copy of one import into the folder it was started in', async () => {
+    const [open, bucket, prefix, nodeId] = [ref(true), ref('inbox'), ref('in/'), ref<string | null>('node-c')]
+    const state = scope.run(() => useOtherBuckets({ open, bucket, prefix, nodeId }))!
+    state.pickSearchHit(hit('sealed', 'node-b'))
+    sourceEncrypted.value = true
+    await nextTick()
+    state.addOtherSelection(objects('a.txt', 'b.txt'))
+    state.otherRows.value[1].plaintext = true
+    let answer: (value: unknown) => void = () => undefined
+    createSyncRelationship.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const pending = state.createOtherRelationships()
+
+    open.value = false
+    await nextTick()
+    bucket.value = 'outbox'
+    prefix.value = 'other/'
+    nodeId.value = null
+    open.value = true
+    await nextTick()
+    answer({ id: 's-1' })
+    await pending
+
+    expect(createSyncRelationship.mock.calls.map(([request]) => request.target)).toEqual([
+      { node_id: 'node-c', bucket: 'inbox', prefix: 'in/a.txt' },
+      { node_id: 'node-c', bucket: 'inbox', prefix: 'in/b.txt' },
+    ])
+    expect(createSyncRelationship.mock.calls[1][0]).toHaveProperty('plaintext', true)
+  })
+
   it('stores a copy of an encrypted source unencrypted only when the row asks for it', async () => {
     const state = imports()
     state.pickSearchHit(hit('sealed', 'node-b'))
