@@ -131,9 +131,10 @@ const Form = (name: string, emits: string[]) => defineComponent({
 const editor = reactive<{ props: { active: string; jump: { file?: string; line: number } | null } | null }>({ props: null })
 const Editor = defineComponent({
   props: ['files', 'active', 'jump'],
-  setup(props) {
+  emits: ['update:content'],
+  setup(props, { emit }) {
     editor.props = props as never
-    return () => null
+    return () => h('pre', { onType: (value: string) => emit('update:content', props.active, value) })
   },
 })
 const automation = (name: string, emits: string[]) => [`@/components/compute/automations/${name}.vue`, moduleDefault(Form(name, emits))] as const
@@ -444,6 +445,20 @@ describe('workflow studio', () => {
     ;(group.props['onUpdate:modelValue'] as (value: string) => void)('')
     await flush()
     expect(text(root)).toContain('Choose a group before saving')
+  })
+
+  it('offers no save while the YAML has a mistake, and says why', async () => {
+    route.query = { view: 'code' }
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    const type = nodes(root).find((node) => node.tag === 'pre')!.props.onType as (value: string) => void
+    type('uwe_version: "1"\nsteps:\n  align:\n    tool: align@1\n')
+    await flush()
+    expect(button(root, 'Save version').props.disabled).toBeFalsy()
+    type('steps: [align\n')
+    await flush()
+    expect(button(root, 'Save version').props.disabled).toBe(true)
+    expect(text(root)).toContain('Fix listed errors before saving')
   })
 
   it('configures a step in the centered modal, never a side sheet', async () => {

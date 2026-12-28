@@ -671,7 +671,7 @@ const saveNote = ref<string | null>(null)
 const nameOpen = ref(false)
 const planChecks = computed(() => (showOuter.value ? [...planProblems(plan.value, studio.hasTools.value), ...stageGaps.value, ...resultGaps.value] : []))
 const featureOff = computed(() => automationsFeature.value === 'off')
-const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error') || studio.unwiredOutputs.value.length > 0)
+const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error') || studio.unwiredOutputs.value.length > 0 || (studio.editable.value && Boolean(studio.syntaxError.value)))
 // Why Save version is off while there are changes to save; a failed save itself never turns it off.
 const saveBlock = computed(() => {
   if (!canWrite.value || removed.value || studio.saving.value || !studio.dirty.value) return null

@@ -900,6 +900,11 @@ export function useWorkflowStudio(options: StudioOptions) {
       saveError.value = `Wire or remove ${unwiredOutputs.value.map((output) => output.name).join(', ')} before you save.`
       return null
     }
+    // The graph is older than broken text, so a save must not write the text anew from it.
+    if (editable.value && syntaxError.value) {
+      saveError.value = 'Fix listed errors before saving'
+      return null
+    }
     const epoch = sessionEpoch.value
     const workflowId = ownId()
     saving.value = true

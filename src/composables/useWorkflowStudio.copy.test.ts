@@ -331,3 +331,24 @@ describe('a change made while a save runs', () => {
     }
   })
 })
+
+describe('the first save of YAML with a mistake', () => {
+  it('sends nothing and keeps the text as typed', async () => {
+    for (const call of Object.values(api)) call.mockReset()
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const scope = effectScope()
+    const studio = scope.run(() => useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') }))!
+    await flush()
+    studio.apply(addStep(studio.model.value, { id: 'fastp', version: '1', title: 'fastp', inputs: [], outputs: [] }).model)
+    const typed = `${studio.text.value}inputs: [reads\n`
+    studio.setText(typed)
+    expect(studio.syntaxError.value).not.toBeNull()
+    studio.name.value = 'Trim'
+
+    expect(await studio.save()).toBeNull()
+    expect(api.createWorkflow).not.toHaveBeenCalled()
+    expect(studio.text.value).toBe(typed)
+    expect(studio.saveError.value).toBe('Fix listed errors before saving')
+    scope.stop()
+  })
+})
