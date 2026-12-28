@@ -137,6 +137,14 @@ describe('replacing one file', () => {
     mounted.app.unmount()
   })
 
+  it('calls leaving without a decision what it is', async () => {
+    const mounted = await mount({ entry: conflicted })
+
+    expect(button(mounted.root, 'Cancel')).toBeTruthy()
+    expect(content(mounted.root)).not.toContain('Keep my copy')
+    mounted.app.unmount()
+  })
+
   it('sends both hashes and the remote version it was shown', async () => {
     const mounted = await mount({ entry: conflicted })
 
