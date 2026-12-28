@@ -353,16 +353,26 @@ const browserLink = computed(() => ({
       </TabsContent>
 
       <TabsContent v-if="storageVisible" value="storage" class="mt-0 space-y-8">
-        <BucketBackendTab v-if="backendVisible" :bucket="bucket" :group-id="groupId" :node-id="nodeId" :members="memberNodes" />
-        <BucketPolicySection
-          v-if="placementVisible"
-          :bucket="bucket"
-          :group-id="groupId"
-          :group-name="group?.display_name ?? null"
-          :can-publish-for-group="canAdminGroup"
-          :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
-          :nodes="placementNodes"
-        />
+        <!-- Each node keeps its own rules, so none are set before the nodes are known. -->
+        <Notice v-if="distribution.state.value === 'unavailable'" tone="error">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>How this bucket is stored could not be read: {{ distribution.error.value }}</span>
+            <Button variant="outline" size="sm" @click="distribution.reload">Retry</Button>
+          </div>
+        </Notice>
+        <Spinner v-else-if="distribution.state.value === 'loading'" />
+        <template v-else>
+          <BucketBackendTab v-if="backendVisible" :bucket="bucket" :group-id="groupId" :node-id="nodeId" :members="memberNodes" />
+          <BucketPolicySection
+            v-if="placementVisible"
+            :bucket="bucket"
+            :group-id="groupId"
+            :group-name="group?.display_name ?? null"
+            :can-publish-for-group="canAdminGroup"
+            :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
+            :nodes="placementNodes"
+          />
+        </template>
         <!-- A node without these checks shows no row, and without a row the section goes too. -->
         <section class="hidden has-[[data-check]]:block">
           <SectionHeading title="Existing files" :icon="ClipboardCheck" />

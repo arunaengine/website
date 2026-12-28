@@ -35,6 +35,7 @@ const isRealmAdmin = ref(false)
 const setView = ref<unknown>(null)
 const setState = ref('ordinary')
 const setError = ref<string | null>(null)
+const reloadSet = vi.fn()
 const group = ref<GroupDetailResponse>(groupDetail(false))
 const sessionEpoch = ref(0)
 // The S3 session the person has open, which names a group when the link does not.
@@ -122,7 +123,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
     // Like the real one, a known single-node bucket or a kind still read asks the node nothing.
     useBucketDistribution: (bucket: Ref<string>, node: Ref<string | null>, ordinary?: Ref<boolean | null>) => {
       watch([bucket, node, () => ordinary?.value], ([name, held, known]) => name && known === false && distributionAsks.push([name, held]), { immediate: true })
-      return { view: setView, state: setState, error: setError, reload: () => undefined }
+      return { view: setView, state: setState, error: setError, reload: reloadSet }
     },
   },
   '@/components/storage/BucketBackendTab.vue': moduleDefault(Marker('backend rules')),
@@ -544,6 +545,31 @@ describe('bucket storage page', () => {
     await flush()
     expect(content(root)).toContain('How this bucket is stored could not be read: node busy')
     expect(content(root)).not.toContain('bucket deletion')
+  })
+
+  it('offers no storage or placement rules until the nodes of the bucket are known, and asks for them again', async () => {
+    const root = await render({ admin: true, query: { tab: 'storage' } })
+    setState.value = 'loading'
+    await flush()
+    expect(content(root)).not.toContain('where copies may be stored')
+
+    setState.value = 'unavailable'
+    setError.value = 'node busy'
+    await flush()
+    expect(content(root)).toContain('How this bucket is stored could not be read: node busy')
+    expect(content(root)).not.toContain('where copies may be stored')
+    expect(content(root)).not.toContain('backend rules')
+
+    reloadSet.mockImplementationOnce(() => {
+      setState.value = 'ordinary'
+      setError.value = null
+    })
+    const retry = nodes(root as never).find((node) => node.tag === 'button' && content(node).includes('Retry'))!
+    ;(retry.props.onClick as () => void)()
+    await flush()
+    expect(content(root)).toContain('where copies may be stored')
+    expect(content(root)).toContain('backend rules')
+    expect(content(root)).not.toContain('could not be read')
   })
 
   it('shows the database section on the overview', async () => {
