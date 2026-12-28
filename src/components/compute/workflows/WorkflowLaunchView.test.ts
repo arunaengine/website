@@ -1113,6 +1113,18 @@ describe('the settings of an earlier run', () => {
     scope.stop()
   })
 
+  it('keeps a file pattern typed by hand', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { reads: { type: 'string', format: 'file-path-pattern' }, threads: { type: 'integer', default: 4 } } })
+    vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [{ ...earlierRun(), run_id: 'R1', state: 'succeeded' }], next_cursor: null, total: null })
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ run_id: 'R1', values: { threads: 16, reads: 's3://elsewhere/*.fq' }, inputs: {} }))
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/reads', 's3://reads/run/*.fastq.gz')
+    await launch.fillSettings('R1')
+    expect(launch.values.value).toEqual({ threads: 16, reads: 's3://reads/run/*.fastq.gz' })
+    scope.stop()
+  })
+
   it('reads past a page of active runs and keeps each node cursor for older runs', async () => {
     const active = Array.from({ length: 50 }, (_, index) => ({ ...earlierRun(), run_id: `A${index}`, state: 'running' as const }))
     vi.mocked(Api.listWorkflowRuns).mockImplementation(async (query) => (

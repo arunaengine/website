@@ -431,12 +431,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** The current values of the data fields, which earlier settings leave as they are. */
   function pathValues(): Record<string, unknown> {
-    const kept: Record<string, unknown> = {}
-    for (const pointer of Object.keys(bindings.value)) {
-      const name = pointerTokens(pointer)[0]
-      if (name !== undefined && values.value[name] !== undefined) kept[name] = values.value[name]
-    }
-    return kept
+    const names = new Set([...Object.keys(bindings.value).map((pointer) => pointerTokens(pointer)[0]), ...(form.value?.children ?? []).filter(takesData).map((field) => field.name)])
+    return Object.fromEntries(Object.entries(values.value).filter(([name, value]) => names.has(name) && value !== undefined))
   }
 
   // A taken-over file is asked for by its version on the node that holds it, so a newer head or
