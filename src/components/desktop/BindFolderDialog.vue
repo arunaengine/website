@@ -122,6 +122,7 @@ function pickSuggestion(hit: BucketSearchHit): void {
 function pickAnother(): void {
   chosen.value = null
   query.value = ''
+  prefix.value = ''
 }
 
 function askNew(name: string): void {

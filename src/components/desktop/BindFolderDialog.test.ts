@@ -255,6 +255,18 @@ describe('choosing what the link does', () => {
     mounted.app.unmount()
   })
 
+  it('forgets the part of the first bucket when another one is picked', async () => {
+    const mounted = await mountReady(preset)
+    await typeValue(input(mounted.root, 'aria-label', 'Folder'), '2026/run-17/')
+
+    await click(button(mounted.root, 'Pick another'))
+    await click(button(mounted.root, 'Use existing bucket'))
+    await click(linkButton(mounted.root))
+
+    expect(bind.mock.calls[0]![0].remote.prefix).toBe('')
+    mounted.app.unmount()
+  })
+
   it('needs an existing bucket to keep a copy of', async () => {
     const mounted = await mountReady({ ...preset, newBucket: true })
     await click(button(mounted.root, 'Keep a copy here'))
