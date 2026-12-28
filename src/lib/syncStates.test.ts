@@ -207,6 +207,20 @@ describe('entry wording', () => {
     expect(transferLabel({ ...failedTransfer(null), state: 'running', direction: 'upload' })).toBe('Sending')
   })
 
+  it('says that a change stays here in a folder that sends nothing', () => {
+    const copy = folder({ mode: 'download_only', propagate_deletes: false })
+    for (const state of ['local_new', 'local_changed'] as const) {
+      expect(entryMeta(state, copy)).toMatchObject({ label: 'Only here', tone: 'settled' })
+      expect(entryMeta(state, folder()).label).toBe('Waiting')
+    }
+    expect(entryBadge('local_changed', copy)).toBe('success')
+  })
+
+  it('names a delete marker only where deletions are passed on', () => {
+    expect(entryMeta('local_deleted', folder()).hint).toBe('Aruna keeps a delete marker.')
+    expect(entryMeta('local_deleted', folder({ propagate_deletes: false })).hint).toBe('Aruna still has this file.')
+  })
+
   it('never describes an automatic overwrite of local bytes', () => {
     expect(entryMeta('conflict').hint).toContain('Nothing was replaced')
     expect(entryMeta('pending_replace').tone).toBe('decide')

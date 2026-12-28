@@ -140,7 +140,14 @@ export const ENTRY_META: Record<EntryState, EntryMeta> = {
   error: { label: 'Failed', tone: 'error', hint: 'The last try on this file failed.' },
 }
 
-export function entryMeta(state: EntryState): EntryMeta {
+/** How a state reads; `folder` says whether changes and deletions leave this computer at all. */
+export function entryMeta(state: EntryState, folder?: Pick<SyncedFolder, 'mode' | 'propagate_deletes'> | null): EntryMeta {
+  if (folder?.mode === 'download_only' && (state === 'local_new' || state === 'local_changed')) {
+    return { label: 'Only here', tone: 'settled', hint: 'Your change stays on this computer.' }
+  }
+  if (state === 'local_deleted' && folder && !folder.propagate_deletes) {
+    return { ...ENTRY_META.local_deleted, hint: 'Aruna still has this file.' }
+  }
   return ENTRY_META[state] ?? ENTRY_META.error
 }
 
@@ -181,8 +188,8 @@ const ENTRY_STATE_TONE: Record<EntryTone, StateTone> = {
   error: 'failed',
 }
 
-export function entryBadge(state: EntryState): BadgeVariant {
-  return toneVariant(ENTRY_STATE_TONE[entryMeta(state).tone])
+export function entryBadge(state: EntryState, folder?: Parameters<typeof entryMeta>[1]): BadgeVariant {
+  return toneVariant(ENTRY_STATE_TONE[entryMeta(state, folder).tone])
 }
 
 /**
