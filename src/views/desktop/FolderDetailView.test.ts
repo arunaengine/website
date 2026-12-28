@@ -76,6 +76,7 @@ const entries = vi.fn(async (): Promise<DeviceApi.EntryPage> => ({ entries: rows
 const refreshFolder = vi.fn(async () => folder)
 const actionErrors = reactive(new Map<string, string>())
 const transfers = ref<DeviceApi.DeviceTransfer[]>([])
+const runSync = vi.fn(async () => undefined)
 const unbind = vi.fn(async () => undefined)
 
 // Records what the dialog was opened with, which is the point of the gating.
@@ -164,6 +165,7 @@ const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue'
   '@/components/desktop/ReplaceLocalDialog.vue': moduleDefault(ReplaceLocalDialogStub),
   '@/components/desktop/StopSyncDialog.vue': moduleDefault(StopDialogStub),
   '@/components/desktop/FolderHistory.vue': moduleDefault(HistoryStub),
+  '@/composables/useDeviceSync': { useDeviceSync: () => ({ runSync }) },
   '@/composables/useDeviceTransfers': { useDeviceTransfers: () => ({ all: transfers }) },
   '@/composables/useRefresh': { useRefresh },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: () => 'lab node', isLocalNode: (id: string) => id === 'home' }) },
@@ -217,6 +219,7 @@ function rowButton(root: HostNode, path: string, label: string): HostNode {
 beforeEach(() => {
   entryAction.mockClear()
   sync.mockClear()
+  runSync.mockClear()
   entries.mockReset().mockResolvedValue({ entries: rows, next_cursor: null })
   actionErrors.clear()
   folder.last_error = null
@@ -435,6 +438,35 @@ describe('folder filters', () => {
 
     const states = entries.mock.calls.map((call) => (call as unknown as [string, { state: string }])[1].state)
     expect(states).toEqual(['conflict', 'pending_replace', 'remote_deleted'])
+    mounted.app.unmount()
+  })
+
+  it('says that an upload was given up, and tries it again', async () => {
+    entries.mockResolvedValue({ entries: [entry({ path: 'notes/new.md', state: 'local_changed' })], next_cursor: null })
+    transfers.value = [
+      DeviceApi.readTransfer({ id: 't1', folder_id: 'f1', path: 'notes/new.md', state: 'failed', message: 'Forbidden' }, 'upload'),
+    ]
+    const mounted = await mount()
+
+    const text = content(row(mounted.root, 'notes/new.md'))
+    expect(text).toContain('Failed')
+    expect(text).toContain('Forbidden')
+    expect(text).not.toContain('on its way')
+
+    await click(rowButton(mounted.root, 'notes/new.md', 'Retry'))
+    expect(sync).toHaveBeenCalledWith('f1')
+    expect(runSync).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
+  })
+
+  it('names a change that stays here in a folder that sends nothing', async () => {
+    folder.mode = 'download_only'
+    entries.mockResolvedValue({ entries: [entry({ path: 'notes/new.md', state: 'local_changed' })], next_cursor: null })
+    const mounted = await mount()
+
+    expect(content(row(mounted.root, 'notes/new.md'))).toContain('Your change stays on this computer.')
+    expect(() => button(mounted.root, 'Sending')).toThrow()
+    expect(button(mounted.root, 'Only here')).toBeTruthy()
     mounted.app.unmount()
   })
 

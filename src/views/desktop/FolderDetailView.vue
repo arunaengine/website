@@ -18,6 +18,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import FolderHistory from '@/components/desktop/FolderHistory.vue'
 import ReplaceLocalDialog from '@/components/desktop/ReplaceLocalDialog.vue'
 import StopSyncDialog from '@/components/desktop/StopSyncDialog.vue'
+import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useDeviceTransfers } from '@/composables/useDeviceTransfers'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRefresh } from '@/composables/useRefresh'
@@ -63,6 +64,7 @@ const {
   actionErrors,
 } = useSyncedFolders()
 const { all: transfers } = useDeviceTransfers()
+const { runSync } = useDeviceSync({ poll: false })
 
 const folderId = computed(() => String(route.params.folderId ?? ''))
 const folder = computed(() => folders.value.find((entry) => entry.folder_id === folderId.value) ?? null)
@@ -100,7 +102,7 @@ const FILTERS: Array<{ value: string; label: string; states: Array<EntryState | 
 const chips = computed(() =>
   FILTERS.filter((chip) => chip.value !== 'receiving' || folder.value?.mode !== 'upload_only').map((chip) => ({
     value: chip.value,
-    label: chip.label,
+    label: chip.value === 'sending' && folder.value?.mode === 'download_only' ? 'Only here' : chip.label,
     ...(chip.count && counters.value && chip.count(counters.value) ? { count: chip.count(counters.value) } : {}),
   })),
 )
@@ -120,6 +122,18 @@ const movingByPath = computed(
         .map((transfer) => [transfer.path, transfer]),
     ),
 )
+
+// An upload that failed or waits for its next try says so instead of the state of its file.
+const stuckByPath = computed(
+  () =>
+    new Map(
+      transfers.value
+        .filter((transfer) => transfer.folder_id === folderId.value && transfer.direction === 'upload'
+          && (transfer.state === 'failed' || transfer.state === 'retrying'))
+        .map((transfer) => [transfer.path, transfer]),
+    ),
+)
+const failedUploads = computed(() => [...stuckByPath.value.values()].filter((transfer) => transfer.state === 'failed').length)
 
 // Bumped on every fresh read, so an answer for another folder or filter is dropped.
 let generation = 0
@@ -159,13 +173,13 @@ async function loadPage(reset = true): Promise<void> {
   }
 }
 
-/** A failed file is retried by sweeping the folder again; the list is read afterwards. */
+/** A failed file is retried by sweeping the folder again, a given up upload by the sync of the device. */
 async function retry(): Promise<void> {
   const folder = folderId.value
   let failed: string | null = null
   actionError.value = null
   try {
-    await sync(folder)
+    await Promise.all([sync(folder), failedUploads.value && runSync()])
   } catch (err) {
     failed = errorMessage(err)
   }
@@ -284,9 +298,18 @@ function progressText(path: string): string {
   return `${formatBytes(transfer.bytes_done)} of ${formatBytes(transfer.bytes_total)} ${verb}.`
 }
 
+function chipVariant(entry: FolderEntry) {
+  if (movingByPath.value.has(entry.path)) return stateVariant('running')
+  const stuck = stuckByPath.value.get(entry.path)
+  return stuck ? stateVariant(stuck.state) : entryBadge(entry.state, folder.value)
+}
+
 function chipLabel(entry: FolderEntry): string {
   const transfer = movingByPath.value.get(entry.path)
-  if (!transfer) return entryMeta(entry.state).label
+  if (!transfer) {
+    const stuck = stuckByPath.value.get(entry.path)
+    return stuck ? transferLabel(stuck) : entryMeta(entry.state, folder.value).label
+  }
   const percent = transferPercent(transfer)
   return `${transferLabel(transfer)}${percent === null ? '' : ` ${percent}%`}`
 }
@@ -306,9 +329,10 @@ const filesText = computed(() => {
   const c = counters.value
   if (!c) return ''
   const parts = [`${c.in_sync} in sync`]
-  if (c.uploading) parts.push(`${c.uploading} sending`)
+  const failed = Math.min(failedUploads.value, c.uploading)
+  if (c.uploading > failed) parts.push(`${c.uploading - failed} sending`)
   if (waiting.value) parts.push(`${waiting.value} waiting for you`)
-  if (c.errors) parts.push(`${c.errors} failed`)
+  if (c.errors + failed) parts.push(`${c.errors + failed} failed`)
   return parts.join(', ')
 })
 </script>
@@ -434,12 +458,12 @@ const filesText = computed(() => {
                     <span class="truncate font-mono text-[12px] text-foreground" :title="entry.path">{{ entry.path }}</span>
                     <Badge
                       state
-                      :variant="movingByPath.has(entry.path) ? stateVariant('running') : entryBadge(entry.state)"
+                      :variant="chipVariant(entry)"
                       size="sm"
                     >{{ chipLabel(entry) }}</Badge>
                   </div>
-                  <p class="mt-0.5 text-xs leading-relaxed" :class="entry.state === 'error' ? 'text-destructive' : 'text-muted-foreground'">
-                    {{ progressText(entry.path) || entry.message || entryMeta(entry.state).hint }}
+                  <p class="mt-0.5 text-xs leading-relaxed" :class="entry.state === 'error' || stuckByPath.get(entry.path)?.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'">
+                    {{ progressText(entry.path) || stuckByPath.get(entry.path)?.message || entry.message || entryMeta(entry.state, folder).hint }}
                   </p>
                   <Progress
                     v-if="movingByPath.has(entry.path)"
@@ -458,7 +482,7 @@ const filesText = computed(() => {
                 </div>
 
                 <div
-                  v-if="entryNeedsYou(entry.state) || entry.state === 'error'"
+                  v-if="entryNeedsYou(entry.state) || entry.state === 'error' || stuckByPath.get(entry.path)?.state === 'failed'"
                   class="flex shrink-0 flex-wrap items-center gap-1.5"
                 >
                   <template v-if="entry.state === 'conflict' || entry.state === 'pending_replace'">
@@ -475,7 +499,7 @@ const filesText = computed(() => {
                     </Button>
                   </template>
                   <template v-else>
-                    <Button variant="ghost" size="sm" :disabled="busy" @click="act(entry, 'resolve')">Mark handled</Button>
+                    <Button v-if="entry.state === 'error'" variant="ghost" size="sm" :disabled="busy" @click="act(entry, 'resolve')">Mark handled</Button>
                     <Button v-if="folder" variant="outline" size="sm" :disabled="busy || folder.state === 'paused'" @click="retry">
                       <RotateCw class="h-3.5 w-3.5" /> Retry
                     </Button>
