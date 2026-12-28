@@ -576,6 +576,20 @@ describe('profile field visibility', () => {
     })
   })
 
+  it('takes no text while the account is saved, as the answer fills the fields again', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada' }
+    userInfo.value = { user: { user_id: 'user-1', attributes: {} } }
+    const { root } = await mount('?tab=profile')
+    const disabled = () => ['name', 'email', 'affiliation', 'orcid'].map((key) => Boolean(input(root, 'id', `settings-${key}`).props.disabled))
+    expect(disabled()).toEqual([false, false, false, false])
+    aruna.saving.value = true
+    await flush()
+    expect(disabled()).toEqual([true, true, true, true])
+    aruna.saving.value = false
+    await flush()
+    expect(disabled()).toEqual([false, false, false, false])
+  })
+
   it('offers no visibility for attributes that only the node sets', async () => {
     currentUser.value = { id: 'user-1', name: 'Ada' }
     userInfo.value = { user: { user_id: 'user-1', attributes: { lab: 'Reef', 'aruna-engine.org/email-verified': 'abc' } } }

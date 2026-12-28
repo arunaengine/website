@@ -474,7 +474,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
                     <input v-model="visibility[field.key]" type="checkbox" :aria-label="`Make ${fieldLabels[field.key]} public`" class="size-3.5! rounded-[4px]!" :disabled="saving" /> Public
                   </label>
                 </div>
-                <Input :id="`settings-${field.key}`" v-model="field.value.value" :placeholder="field.placeholder" class="mt-1.5" />
+                <Input :id="`settings-${field.key}`" v-model="field.value.value" :placeholder="field.placeholder" class="mt-1.5" :disabled="saving" />
               </div>
               <p class="-mt-2 type-secondary md:col-span-2">Admins see all fields</p>
             </div>
