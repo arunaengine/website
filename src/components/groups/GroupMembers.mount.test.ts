@@ -181,6 +181,22 @@ describe('group member picker', () => {
     mounted.app.unmount()
   })
 
+  it('keeps the search field while it holds a text, also with ten members left', async () => {
+    const members = ref(Array.from({ length: 11 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: 'user' }] })))
+    const mounted = await mountApp(defineComponent(() => () => h(GroupMembers, { groupId: 'g1', members: members.value, roles: [], canManage: false, canRevoke: false })))
+    const rows = () => nodes(mounted.root).filter((node) => node.tag === 'tr').slice(1)
+    const field = () => nodes(mounted.root).find((node) => node.tag === 'input')
+    await typeValue(field()!, 'Member 10')
+    members.value = members.value.slice(0, 10)
+    await flush()
+    expect(content(mounted.root)).toContain('No member matches')
+    expect(field()).toBeDefined()
+    await typeValue(field()!, '')
+    expect(rows()).toHaveLength(10)
+    expect(field()).toBeUndefined()
+    mounted.app.unmount()
+  })
+
   it('offers only the end of all access to somebody who may not change the members', async () => {
     const members = [{ user_id: 'u1', name: 'Ada', roles: [{ role_id: 'r1', name: 'user' }] }]
     const mounted = await mountApp(GroupMembers, {

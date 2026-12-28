@@ -243,7 +243,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
 
 <template>
   <div>
-    <div v-if="members.length > 10" class="border-b border-border-subtle px-5 py-2.5">
+    <div v-if="members.length > 10 || find" class="border-b border-border-subtle px-5 py-2.5">
       <Input v-model="find" type="search" class="h-8 w-full sm:w-72" placeholder="Find a member" aria-label="Find a member" />
     </div>
     <table class="data-table data-table-tall">
