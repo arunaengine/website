@@ -236,7 +236,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
       <p v-if="!rows.length && !decided.length" class="px-5 py-6 text-center text-sm text-muted-foreground">
         {{
           filter === 'all'
-            ? folders.length
+            ? folders.length || syncStatus.documents.length
               ? 'Nothing is moving right now.'
               : 'Nothing syncs with this computer yet.'
             : filter === 'decisions' && !decisionsKnown

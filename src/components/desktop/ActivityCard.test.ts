@@ -11,7 +11,7 @@ const decisionItems = ref<Array<{ folderId: string; folder: string; text: string
 const decisionsState = ref('ready')
 const decisionsError = ref<string | null>(null)
 const decisionsPartial = ref(false)
-const syncStatus = ref({ realmReachable: true, removedFromRealm: false, lastSyncMs: null as number | null })
+const syncStatus = ref({ realmReachable: true, removedFromRealm: false, lastSyncMs: null as number | null, documents: [] as object[] })
 const syncState = ref('ready')
 
 const passthrough = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
@@ -65,7 +65,7 @@ beforeEach(() => {
   decisionsPartial.value = false
   decisionsState.value = 'ready'
   decisionsError.value = null
-  syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null }
+  syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null, documents: [] }
   syncState.value = 'ready'
 })
 
@@ -103,9 +103,9 @@ describe('activity', () => {
     const syncButton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Sync now/)?.[0] ?? ''
 
     expect(syncButton(await render())).not.toContain('disabled')
-    syncStatus.value = { realmReachable: false, removedFromRealm: false, lastSyncMs: null }
+    syncStatus.value = { realmReachable: false, removedFromRealm: false, lastSyncMs: null, documents: [] }
     expect(syncButton(await render())).toContain('disabled')
-    syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null }
+    syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null, documents: [] }
     syncState.value = 'offline'
     expect(syncButton(await render())).toContain('disabled')
   })
@@ -140,7 +140,7 @@ describe('activity', () => {
   })
 
   it('says when this computer was removed from the realm and disables Sync now', async () => {
-    syncStatus.value = { realmReachable: false, removedFromRealm: true, lastSyncMs: null }
+    syncStatus.value = { realmReachable: false, removedFromRealm: true, lastSyncMs: null, documents: [] }
     const html = await render()
 
     expect(html).toContain('Last check: never, removed from Test realm')
@@ -160,6 +160,10 @@ describe('activity', () => {
 
     folders.value = []
     expect(await render()).toContain('Nothing syncs with this computer yet.')
+
+    // A dataset kept offline syncs too.
+    syncStatus.value = { ...syncStatus.value, documents: [{}] }
+    expect(await render()).toContain('Nothing is moving right now.')
   })
 
   it('folds a long list behind Show all', async () => {
