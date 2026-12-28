@@ -405,6 +405,11 @@ describe('Data Manager versions and restore', () => {
     expect(listBar.template).not.toContain('remoteNodeId')
   })
 
+  it('tells the details and the delete dialog when the bucket is stored on several nodes', () => {
+    expect(dataManager.template.split(':distributed="Boolean(bucketSetId)"')).toHaveLength(3)
+    expect(details.template).toContain(':distributed="props.distributed"')
+  })
+
   it('keeps the open file and its section in the route', () => {
     expect(functionSource(managerSource, 'openDetails')).toContain('object: object.key')
     expect(functionSource(managerSource, 'openDetails')).toContain('query.tab = tab')

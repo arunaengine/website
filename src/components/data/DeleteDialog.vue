@@ -61,7 +61,7 @@ import { formatBinary, relativeTime } from '@/lib/utils'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-const props = defineProps<{ request: DeleteRequest | null; syncApplies?: boolean }>()
+const props = defineProps<{ request: DeleteRequest | null; syncApplies?: boolean; distributed?: boolean }>()
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'completed', result: DeletionResult): void
@@ -201,6 +201,7 @@ const options = computed<DeletionOption[]>(() => {
     permissions: { canWrite: canWrite.value, canPurge: canPurge.value, purgeError: isSelection.value ? null : preflightError.value },
     // The open session of the bucket's node names its API, which runs the purge there.
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
+    distributed: props.distributed,
     selectionCount: ids.value.length,
   }).filter((option) => tableDeleteAllowed(current, option)).map((option) =>
     // The namespaces also explain a preflight that is still out or was refused.

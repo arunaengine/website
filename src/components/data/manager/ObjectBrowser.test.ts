@@ -992,6 +992,15 @@ describe('object browser selection', () => {
     expect(names).toEqual(['0.txt', 'deleted a.txt', 'reads.fastq'])
   })
 
+  it('offers Restore for a deleted file unless the bucket is stored on several nodes', async () => {
+    const deletedRows = ref([{ key: 'raw/a.txt', name: 'a.txt', markerVersionId: 'm1' }])
+    const restores = async (setId?: string | null) =>
+      nodes(await render({ deletedRows }, { setId })).filter((node) => node.props.label === 'Restore' || node.props['aria-label'] === 'Restore').length
+    expect(await restores('s1')).toBe(0)
+    expect(await restores(null)).toBe(1)
+    expect(await restores()).toBe(1)
+  })
+
   it('opens a deleted folder, whose files are restored inside', async () => {
     const openFolder = vi.fn()
     const root = await render({ openFolder, deletedRows: ref([{ key: 'raw/old/', name: 'old', markerVersionId: '', folder: true }]) })

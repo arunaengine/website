@@ -92,6 +92,8 @@ const props = defineProps<{
   syncs?: SyncRow[]
   /** The bucket's kind where the view knows it; null while its node has not named it. */
   bucketKind?: BucketKind | null
+  /** The bucket is known to be stored on several nodes. */
+  distributed?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
@@ -582,6 +584,7 @@ const generalItems = computed<Detail[]>(() => [
           :node-id="props.nodeId"
           :revision="props.revision"
           :bucket-kind="props.bucketKind"
+          :distributed="props.distributed"
           @delete="(request: DeleteRequest) => emit('delete', request)"
           @preview="previewVersion"
           @changed="emit('changed')"

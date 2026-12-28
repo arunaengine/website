@@ -29,6 +29,8 @@ const props = defineProps<{
   revision?: number
   /** The bucket's kind where the caller knows it; null while its node has not named it. */
   bucketKind?: BucketKind | null
+  /** The bucket is known to be stored on several nodes. */
+  distributed?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'delete', request: DeleteRequest): void
@@ -125,6 +127,7 @@ function rowOptions(entry: ObjectVersionEntry) {
     bytes: entry.size,
     permissions: { canWrite: canWrite.value, canPurge: null },
     remote: remote.value,
+    distributed: props.distributed,
   })
   if (props.bucketKind !== 'table') return options
   return !entry.deleteMarker && isReleaseCrate(props.objectKey) ? options.filter((option) => option.id === 'delete-version') : []
@@ -186,8 +189,8 @@ async function restore(entry: ObjectVersionEntry) {
 <template>
   <div class="space-y-3">
     <p class="text-xs text-muted-foreground">
-      Every write keeps the previous version. A delete marker is the version a plain Delete writes:
-      removing it makes the file current again.
+      Every write keeps the previous version.
+      <template v-if="!props.distributed">A delete marker is the version a plain Delete writes: removing it makes the file current again.</template>
     </p>
 
     <Spinner v-if="loading && !versions.length" show-label label="Loading versions…" class="py-6" />

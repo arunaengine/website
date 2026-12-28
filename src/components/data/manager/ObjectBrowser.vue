@@ -1237,6 +1237,7 @@ async function onDrop(event: DragEvent) {
                 <div v-if="!object.folder" class="flex items-center justify-end gap-1">
                   <Spinner v-if="restoringKey === object.key" label="Restoring the file" />
                   <IconButton
+                    v-if="!setId"
                     label="Restore"
                     :disabled-reason="objectReason(object.key)"
                     @click.stop="restoreObject(object)"

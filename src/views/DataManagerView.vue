@@ -775,6 +775,7 @@ async function createFolder() {
       :probe-reference="previewProbeReference"
       :revision="detailsRevision"
       :bucket-kind="bucketKind"
+      :distributed="Boolean(bucketSetId)"
       @update:open="(value: boolean) => { if (!value) closeDetails() }"
       @update:tab="setDetailsTab"
       @delete="requestDelete"
@@ -786,6 +787,7 @@ async function createFolder() {
     <DeleteDialog
       :request="deleteRequest"
       :sync-applies="deleteSyncApplies"
+      :distributed="Boolean(bucketSetId)"
       @close="closeDelete"
       @completed="onDeleted"
     />

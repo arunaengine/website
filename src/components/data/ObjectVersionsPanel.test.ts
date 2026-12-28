@@ -160,6 +160,15 @@ describe('object versions panel', () => {
     expect(actions(root)).toContain('Restore')
   })
 
+  it('offers no restore in a bucket stored on several nodes', async () => {
+    const { root } = await render([marker, older], null, { distributed: true })
+
+    expect(actions(root)).not.toContain('Restore')
+    expect(content(root)).not.toContain('makes the file current again')
+    expect(actions(root)).toContain('Download this version')
+    expect(content((await render([marker, older])).root)).toContain('makes the file current again')
+  })
+
   it('restores by deleting the head marker', async () => {
     deleteObjectVersion.mockClear()
     const { root } = await render([marker, older])

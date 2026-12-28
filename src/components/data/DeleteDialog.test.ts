@@ -346,6 +346,7 @@ const deleteApiBase = ref<string | null>('https://api.test')
 async function open(
   request: DeletionRequest.DeleteRequest,
   component: typeof dialog = dialog,
+  extra: Record<string, unknown> = {},
 ) {
   listObjectVersions.mockResolvedValue({
     versions: [currentVersion, olderVersion],
@@ -380,6 +381,7 @@ async function open(
     setup: () => () =>
       h(component, {
         request,
+        ...extra,
         onCompleted: (result: unknown) => completed.push(result),
         onClose: () => closes.push(1),
       }),
@@ -441,6 +443,17 @@ describe('delete dialog', () => {
     })
     expect(labels(older.root)).toEqual(['make-current', 'delete-version'])
     expect(content(older.root)).toContain('Make this version current')
+  })
+
+  it('promises no restore for a bucket stored on several nodes', async () => {
+    const live = { kind: 'object', bucket: 'reef', nodeId: null, key: 'a.txt' } as const
+    expect(content((await open(live)).root)).toContain('Can be restored')
+    const spread = await open(live, dialog, { distributed: true })
+    expect(content(spread.root)).not.toContain('Can be restored')
+    expect(content(spread.root)).toContain('Older versions can still be downloaded')
+
+    const deleted = await open({ ...live, kind: 'deleted-object', headState: 'marker' }, dialog, { distributed: true })
+    expect(labels(deleted.root)).toEqual(['delete-permanently'])
   })
 
   it('offers a table bucket only the delete of a release crate version', async () => {

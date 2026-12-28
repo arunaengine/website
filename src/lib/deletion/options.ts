@@ -43,6 +43,8 @@ export interface DeletionTarget {
   permissions: DeletionPermissions
   /** The bucket is served by another node, which this browser cannot drive. */
   remote: boolean
+  /** The bucket is stored on several nodes, which never delete a single marker or version. */
+  distributed?: boolean
   selectionCount?: number
 }
 
@@ -107,7 +109,7 @@ function deleteOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete',
     label: 'Move to deleted files',
-    description: 'Can be restored',
+    description: target.distributed ? 'Older versions can still be downloaded' : 'Can be restored',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
@@ -206,13 +208,14 @@ export function deletionOptions(target: DeletionTarget): DeletionOption[] {
     case 'object':
       return [deleteOption(resolved), versionOption(resolved), permanentOption(resolved)]
     case 'deleted-object':
-      return [restoreOption(resolved), permanentOption(resolved)]
+      return resolved.distributed ? [permanentOption(resolved)] : [restoreOption(resolved), permanentOption(resolved)]
     case 'version':
       return resolved.isCurrent
         ? [versionOption(resolved)]
         : [currentOption(resolved), versionOption(resolved)]
     case 'marker':
-      return resolved.isCurrent ? [restoreOption(resolved)] : [versionOption(resolved)]
+      if (!resolved.isCurrent) return [versionOption(resolved)]
+      return resolved.distributed ? [] : [restoreOption(resolved)]
     case 'folder':
     case 'selection':
       return [deleteOption(resolved), permanentOption(resolved)]

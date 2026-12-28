@@ -57,6 +57,16 @@ describe('deletion options', () => {
     ])
   })
 
+  it('promises no restore in a bucket stored on several nodes, which deletes no single marker', () => {
+    expect(ids({ kind: 'deleted-object', distributed: true })).toEqual(['delete-permanently'])
+    expect(ids({ kind: 'marker', isCurrent: true, distributed: true })).toEqual([])
+    for (const kind of ['object', 'folder', 'selection'] as const) {
+      const words = (distributed: boolean) => deletionOptions(target({ kind, distributed }))[0]!.description
+      expect(words(false)).toBe('Can be restored')
+      expect(words(true)).toBe('Older versions can still be downloaded')
+    }
+  })
+
   it('separates the current version from an older one', () => {
     expect(ids({ kind: 'version', isCurrent: true })).toEqual(['delete-version'])
     expect(ids({ kind: 'version', isCurrent: false })).toEqual(['make-current', 'delete-version'])
