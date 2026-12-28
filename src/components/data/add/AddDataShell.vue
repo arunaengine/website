@@ -23,7 +23,7 @@ import { formatBytes } from '@/lib/utils'
 import { stateVariant, toneVariant } from '@/lib/stateBadge'
 import type { UsageResponse } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { AlertTriangle, FolderInput, ShoppingBasket, Upload, X } from '@lucide/vue'
 import { STRATEGY_OPTIONS } from './useConnectorSource'
 
@@ -85,13 +85,19 @@ async function exclusive(work: () => Promise<void>) {
   }
 }
 
+// Counts each opening and closing, so an answer for a dialog closed since starts nothing.
+let visit = 0
+watch(() => props.open, () => visit++)
+
 async function submitAll() {
   if (!basket.canSubmit.value) return
   const uploadBytes = basket.rows.value
     .filter((row) => row.state === 'ready' && row.sourceKind === 'upload')
     .reduce((sum, row) => sum + (row.size ?? 0), 0)
   if (uploadBytes > 0 && props.groupId) {
+    const asked = visit
     const usage = await groupUsageFresh(props.groupId)
+    if (asked !== visit) return
     const quota = usage?.quota
     if (usage && quota && quota.quota_bytes != null) {
       const used = quotaCountedBytes(usage)

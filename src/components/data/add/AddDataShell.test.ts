@@ -59,9 +59,11 @@ const Shell = compileClientComponent(new URL('./AddDataShell.vue', import.meta.u
 })
 
 let mounted: Mounted | null = null
+const dialogOpen = ref(true)
 afterEach(() => {
   mounted?.app.unmount()
   mounted = null
+  dialogOpen.value = true
   vi.clearAllMocks()
 })
 
@@ -85,7 +87,7 @@ async function open(files = [new File(['x'], 'scan.tif')]): Promise<{ root: Host
       { source: 'runs/b.fastq', strategy: 'reference', groupId: 'group-1', connectorId: 'ena', connectorName: 'ENA' },
     ])
     return () => h(Shell, {
-      open: true, bucket: 'reads', prefix: 'raw/', groupId: 'group-1', basket, existingKeys: new Set<string>(),
+      open: dialogOpen.value, bucket: 'reads', prefix: 'raw/', groupId: 'group-1', basket, existingKeys: new Set<string>(),
       onStaged: () => staged.push('staged'),
     })
   })
@@ -122,6 +124,24 @@ describe('add data submit', () => {
     expect(queue.enqueue).toHaveBeenCalledTimes(1)
     expect(aruna.createStagingJob.mock.calls.map(([body]) => body.connector_id)).toEqual(['ncbi', 'ena'])
     expect(staged).toEqual(['staged'])
+  })
+
+  it.each(['stays closed', 'is opened again'])('starts nothing when the dialog was closed before the usage read answers and %s', async (then) => {
+    const { root, staged } = await open()
+    const adding = (addButton(root).props.onClick as () => Promise<void>)()
+    await flush()
+    dialogOpen.value = false
+    await flush()
+    dialogOpen.value = then === 'is opened again'
+    await flush()
+    answerUsage({ quota: null } as unknown as UsageResponse)
+    await adding
+    await flush()
+
+    expect(queue.enqueue).not.toHaveBeenCalled()
+    expect(aruna.createStagingJob).not.toHaveBeenCalled()
+    expect(staged).toEqual([])
+    expect(content(addButton(root)).trim()).toBe('Upload (3)')
   })
 
   it('stages once through Add anyway after the quota precheck stopped the first click', async () => {
