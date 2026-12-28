@@ -25,7 +25,7 @@ const DialogStub = defineComponent({
 const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/plugins/ActionMenu.vue': { __esModule: true, default: defineComponent({ props: { name: String, groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as Array<Array<{ key: string; label: string }>>).flat().map((action) => h('button', { 'aria-label': `${action.label} ${props.name}`, onClick: () => emit('pick', action.key) }))) }) },
-  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ emits: ['update:page'], setup: (_, { emit }) => () => h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', 2) }) })),
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
@@ -127,6 +127,17 @@ describe('group roles table', () => {
     // The refusal stays readable once the question is closed.
     await click(button(root, 'Close it'))
     expect(content(root)).toContain('role still assigned')
+  })
+
+  it('shows the first page once the last role of the second one is deleted', async () => {
+    const target = ref({ ...group, roles: Array.from({ length: 11 }, (_, index) => ({ role_id: `r-${index}`, name: `role ${10 + index}`, permissions: {}, assigned_users: [] })) })
+    const { root } = await mountApp(defineComponent(() => () => h(roles, { group: target.value, canManage: true })))
+    const rows = () => nodes(root).filter((node) => node.tag === 'tr').slice(1)
+    await click(element(root, (node) => node.props['aria-label'] === 'Next page'))
+    expect(rows()).toHaveLength(1)
+    target.value = { ...target.value, roles: target.value.roles.slice(0, 10) }
+    await flush()
+    expect(rows()).toHaveLength(10)
   })
 
   it('names every custom rule in a modal', async () => {

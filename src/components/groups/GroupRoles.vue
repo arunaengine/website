@@ -18,7 +18,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ChevronDown, Globe, IdCard, Info, Pencil, Plus, Trash2, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
@@ -112,7 +112,10 @@ const sortedRoles = computed(() => {
 const rolePage = ref(1)
 const roleSize = ref(10)
 const shownRoles = computed(() => sortedRoles.value.slice((rolePage.value - 1) * roleSize.value, rolePage.value * roleSize.value))
-
+// A shorter list never leaves an empty page open.
+watch(() => sortedRoles.value.length, (count) => {
+  if ((rolePage.value - 1) * roleSize.value >= count) rolePage.value = 1
+})
 
 const scopes = computed(() => {
   const labels = new Map<string, string[]>()
