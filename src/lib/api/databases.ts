@@ -69,9 +69,12 @@ export async function getBucketMetadata(bucket: string, client: ApiClientOptions
   return answerOf(await apiRequest<Partial<BucketMetadataAnswer>>(bucketPath(bucket, 'metadata'), { signal }, client))
 }
 
-/** Replaces the bucket's metadata, or clears it with `null`. Needs admin rights on the owning group and READ on the dataset. */
-export async function putBucketMetadata(bucket: string, metadata: BucketMetadata | null, client: ApiClientOptions = {}): Promise<BucketMetadataAnswer> {
-  const body = JSON.stringify({ metadata })
+/**
+ * Replaces the bucket's metadata, or clears it with `null`. Needs admin rights on the owning group and READ on the dataset.
+ * With `expected`, the metadata the change began from, a bucket that stores another one answers 409.
+ */
+export async function putBucketMetadata(bucket: string, metadata: BucketMetadata | null, client: ApiClientOptions = {}, expected?: BucketMetadata): Promise<BucketMetadataAnswer> {
+  const body = JSON.stringify({ metadata, expected })
   return answerOf(await apiRequest<Partial<BucketMetadataAnswer>>(bucketPath(bucket, 'metadata'), { method: 'PUT', body }, client))
 }
 

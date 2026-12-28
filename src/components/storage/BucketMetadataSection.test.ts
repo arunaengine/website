@@ -1,6 +1,7 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/api'
 import * as Databases from '@/lib/databases'
 import * as Licenses from '@/lib/licenses'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault } from '@/test/clientRender'
@@ -28,8 +29,11 @@ const EditorStub = defineComponent({
 // The form hands back what the node answered for the new or linked dataset.
 const FormStub = defineComponent({
   props: { mode: String },
-  emits: ['linked'],
-  setup: (props, { emit }) => () => h('button', { 'data-mode': props.mode, onClick: () => emit('linked', linkedAnswer) }, 'Finish the form'),
+  emits: ['linked', 'refused'],
+  setup: (props, { emit }) => () => [
+    h('button', { 'data-mode': props.mode, onClick: () => emit('linked', linkedAnswer) }, 'Finish the form'),
+    h('button', { onClick: () => emit('refused', new ApiError(409, 'the metadata changed')) }, 'Refuse the form'),
+  ],
 })
 const SwitchStub = defineComponent({
   inheritAttrs: false,
@@ -63,7 +67,7 @@ const component = compileClientComponent(new URL('./BucketMetadataSection.vue', 
   '@lucide/vue': { FileJson2: Slotted('i'), FilePlus2: Slotted('i'), FileText: Slotted('i'), Link2: Slotted('i'), Pencil: Slotted('i') },
   '@/composables/useAruna': { useAruna: () => ({ ...aruna, sessionEpoch: epoch }) },
   '@/composables/useDatabases': { useDatabases: () => ({ reload: vi.fn() }) },
-  '@/lib/api': { apiErrorMessage: (cause: unknown) => (cause as Error).message },
+  '@/lib/api': { ApiError, apiErrorMessage: (cause: unknown) => (cause as Error).message },
   '@/lib/databases': Databases,
 })
 
@@ -162,6 +166,66 @@ describe('bucket description from its dataset', () => {
     expect(toggle().props.checked).toBe(false)
     await click(button(root, 'Save'))
     expect(aruna.putBucketMetadata.mock.calls[0][1]).toEqual({ database: false, dataset: DATASET, parser: RULES })
+  })
+
+  it('keeps the settings somebody else saved since, and the switch and rules that wait here', async () => {
+    const theirs = { database: false, parser: { rules: [] }, dataset: '01M63099Q2000108CB51QQDB2Q' }
+    aruna.getBucketMetadata.mockReset().mockResolvedValueOnce(linkedAnswer).mockResolvedValue({ metadata: theirs, description: { ...described, title: 'Their dataset' } })
+    aruna.putBucketMetadata.mockReset()
+      .mockRejectedValueOnce(new ApiError(409, 'the metadata changed'))
+      .mockImplementation(async (_bucket: string, metadata: unknown) => ({ metadata, description: described }))
+    const { root } = await mountApp(component, { props: { bucket: 'reads', nodeId: 'n2', canAdmin: true } })
+    await flush()
+    const toggle = () => element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
+    await click(toggle())
+    await click(button(root, 'Add rule'))
+    await click(button(root, 'Use these rules'))
+    await click(button(root, 'Save'))
+    await flush()
+
+    expect(aruna.putBucketMetadata.mock.calls[0].slice(2)).toEqual(['n2', linkedAnswer.metadata])
+    expect(content(root)).toContain('Somebody else changed the settings, so nothing was saved.')
+    expect(content(root)).toContain('Their dataset')
+    expect(content(root)).toContain('1 rule')
+    expect(toggle().props.checked).toBe(true)
+
+    await click(button(root, 'Save'))
+    await flush()
+    expect(aruna.putBucketMetadata.mock.calls[1].slice(1)).toEqual([{ database: true, dataset: theirs.dataset, parser: RULES }, 'n2', theirs])
+    expect(content(root)).toContain('Saved.')
+  })
+
+  it('expects no settings for a bucket without any and keeps the words of another refusal', async () => {
+    aruna.getBucketMetadata.mockReset().mockResolvedValue({ metadata: null, description: null })
+    aruna.putBucketMetadata.mockReset().mockRejectedValue(new ApiError(409, 'the publisher refused the change'))
+    const { root } = await mountApp(component, { props: { bucket: 'reads', nodeId: null, canAdmin: true } })
+    await flush()
+    await click(button(root, 'Add rule'))
+    await click(button(root, 'Use these rules'))
+    await click(button(root, 'Save'))
+    await flush()
+
+    expect(aruna.putBucketMetadata.mock.calls[0][3]).toEqual({ database: false })
+    expect(content(root)).toContain('the publisher refused the change')
+    expect(content(root)).not.toContain('Somebody else')
+    expect(content(root)).toContain('1 rule')
+  })
+
+  it('reads the settings again when a link is refused because they changed', async () => {
+    aruna.getBucketMetadata.mockReset().mockResolvedValueOnce({ metadata: null, description: null }).mockResolvedValue({ metadata: { database: false, parser: RULES }, description: null })
+    const { root } = await mountApp(component, { props: { bucket: 'reads', nodeId: null, canAdmin: true } })
+    await flush()
+    await click(button(root, 'Link dataset'))
+    await click(button(root, 'Refuse the form'))
+    await flush()
+
+    expect(content(root)).toContain('Somebody else changed the settings, so nothing was saved.')
+    expect(content(root)).toContain('1 rule')
+
+    await click(button(root, 'Finish the form'))
+    await flush()
+    expect(content(root)).toContain('Bakta database')
+    expect(content(root)).not.toContain('Somebody else')
   })
 
   it('shows nothing of the previous account and drops its answers after a session change', async () => {

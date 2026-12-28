@@ -32,8 +32,8 @@ export async function getBucketMetadata(bucket: string, nodeId?: string | null, 
   return requestMetadata(bucket, await nodeClientReady(nodeId, undefined, signal), signal)
 }
 
-export const putBucketMetadata = (bucket: string, metadata: BucketMetadata | null, nodeId?: string | null): Promise<BucketMetadataAnswer> =>
-  change(async () => requestPutMetadata(bucket, metadata, await nodeClientReady(nodeId)))
+export const putBucketMetadata = (bucket: string, metadata: BucketMetadata | null, nodeId?: string | null, expected?: BucketMetadata): Promise<BucketMetadataAnswer> =>
+  change(async () => requestPutMetadata(bucket, metadata, await nodeClientReady(nodeId), expected))
 
 export const describeBucket = (bucket: string, body: DescribeBucketRequest, nodeId?: string | null): Promise<DescribeBucketResponse> =>
   change(async () => requestDescribe(bucket, body, await nodeClientReady(nodeId)))

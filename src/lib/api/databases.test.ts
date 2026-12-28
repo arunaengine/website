@@ -33,6 +33,8 @@ describe('bucket metadata requests', () => {
       ['PUT', '/api/v1/data/buckets/bakta%20db/metadata'],
     ])
     expect(calls[1].body).toEqual({ metadata: { database: true, dataset: 'd1' } })
+    await putBucketMetadata('bakta db', { database: true, dataset: 'd1' }, client, { database: false })
+    expect(calls[2].body).toEqual({ metadata: { database: true, dataset: 'd1' }, expected: { database: false } })
   })
 
   it('publishes a release of a folder', async () => {

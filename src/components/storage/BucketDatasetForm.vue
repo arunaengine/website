@@ -9,12 +9,12 @@ import Notice from '@/components/ui/Notice.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { useAruna } from '@/composables/useAruna'
-import { apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer } from '@/lib/api'
+import { ApiError, apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer } from '@/lib/api'
 import { LICENSE_PRESETS } from '@/lib/crate/editor'
 import { datasetIdOf, pageIdentifier } from '@/lib/databases'
 
 const props = defineProps<{ mode: 'describe' | 'link'; bucket: string; nodeId: string | null; metadata: BucketMetadata }>()
-const emit = defineEmits<{ (event: 'linked', answer: BucketMetadataAnswer): void; (event: 'close'): void }>()
+const emit = defineEmits<{ (event: 'linked', answer: BucketMetadataAnswer): void; (event: 'refused', cause: ApiError): void; (event: 'close'): void }>()
 
 const { describeBucket, putBucketMetadata, sessionEpoch } = useAruna()
 
@@ -50,12 +50,14 @@ async function submit() {
       if (epoch !== sessionEpoch.value) return
       emit('linked', { metadata: created.metadata, description: created.description, description_unavailable: null })
     } else {
-      const answer = await putBucketMetadata(props.bucket, { ...props.metadata, dataset: linkId.value }, props.nodeId)
+      const answer = await putBucketMetadata(props.bucket, { ...props.metadata, dataset: linkId.value }, props.nodeId, props.metadata)
       if (epoch !== sessionEpoch.value) return
       emit('linked', answer)
     }
   } catch (cause) {
-    if (epoch === sessionEpoch.value) failure.value = apiErrorMessage(cause)
+    if (epoch !== sessionEpoch.value) return
+    if (props.mode === 'link' && cause instanceof ApiError && cause.status === 409) emit('refused', cause)
+    else failure.value = apiErrorMessage(cause)
   } finally {
     busy.value = false
   }

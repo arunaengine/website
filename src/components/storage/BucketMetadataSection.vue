@@ -16,7 +16,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useDatabases } from '@/composables/useDatabases'
-import { apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer, type DatasetDescription, type IdentifierParser } from '@/lib/api'
+import { ApiError, apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer, type DatasetDescription, type IdentifierParser } from '@/lib/api'
 import { identifierUrl, pageText } from '@/lib/databases'
 import { licenseText, licenseUrl, spdxId } from '@/lib/licenses'
 import { FileJson2, FilePlus2, Link2, Pencil, Plus, Save } from '@lucide/vue'
@@ -102,17 +102,28 @@ async function store(next: BucketMetadata) {
   savedNow.value = false
   failure.value = null
   try {
-    const saved = await putBucketMetadata(props.bucket, next, props.nodeId)
+    const saved = await putBucketMetadata(props.bucket, next, props.nodeId, current.value)
     if (run !== runs) return
     fill(saved)
     editingRules.value = false
     if (listed || saved.metadata?.database) void databases.reload()
     savedNow.value = true
   } catch (cause) {
-    if (run === runs) failure.value = apiErrorMessage(cause)
+    if (run === runs) await refused(cause, run)
   } finally {
     if (run === runs) busy.value = false
   }
+}
+
+// A 409 can have other causes, so only a state that differs names somebody else.
+async function refused(cause: unknown, run = ++runs) {
+  failure.value = apiErrorMessage(cause)
+  if (!(cause instanceof ApiError) || cause.status !== 409) return
+  const began = JSON.stringify(current.value)
+  const answer = await getBucketMetadata(props.bucket, props.nodeId).catch(() => null)
+  if (!answer || run !== runs) return
+  refill(answer)
+  if (JSON.stringify(current.value) !== began) failure.value = 'Somebody else changed the settings, so nothing was saved.'
 }
 
 function save() {
@@ -130,15 +141,20 @@ function keepRules(parser: IdentifierParser | null) {
   editingRules.value = false
 }
 
-// A described or linked bucket answers its new metadata; any read still under way is dropped.
 // Link rules and a database mark that wait for Save stay.
-function linked(answer: BucketMetadataAnswer) {
-  ++runs
+function refill(answer: BucketMetadataAnswer) {
   const parser = draftParser.value
   const database = draftDatabase.value !== current.value.database ? draftDatabase.value : null
   fill(answer)
   draftParser.value = parser
   if (database !== null) draftDatabase.value = database
+}
+
+// A described or linked bucket answers its new metadata; any read still under way is dropped.
+function linked(answer: BucketMetadataAnswer) {
+  ++runs
+  failure.value = null
+  refill(answer)
   choosing.value = null
   state.value = 'ready'
   if (answer.metadata?.database) void databases.reload()
@@ -202,6 +218,7 @@ function linked(answer: BucketMetadataAnswer) {
           :node-id="nodeId"
           :metadata="current"
           @linked="linked"
+          @refused="refused"
           @close="choosing = null"
         />
       </template>

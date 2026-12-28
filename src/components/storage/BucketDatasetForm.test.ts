@@ -1,6 +1,7 @@
 import { defineComponent, h } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/api'
 import * as Databases from '@/lib/databases'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, typeValue } from '@/test/clientRender'
 
@@ -32,7 +33,7 @@ const component = compileClientComponent(new URL('./BucketDatasetForm.vue', impo
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/Switch.vue': moduleDefault(Slotted('span')),
   '@/composables/useAruna': { useAruna: () => aruna },
-  '@/lib/api': { apiErrorMessage: (cause: unknown) => (cause as Error).message },
+  '@/lib/api': { ApiError, apiErrorMessage: (cause: unknown) => (cause as Error).message },
   '@/lib/crate/editor': { LICENSE_PRESETS: [] },
   '@/lib/databases': Databases,
 })
@@ -80,9 +81,23 @@ describe('describe or link a bucket dataset', () => {
     await click(button(root, 'Link dataset'))
     await flush()
 
-    expect(aruna.putBucketMetadata).toHaveBeenCalledWith('reads', { database: false, parser: null, dataset: DATASET }, null)
+    expect(aruna.putBucketMetadata).toHaveBeenCalledWith('reads', { database: false, parser: null, dataset: DATASET }, null, { database: false, parser: null })
     expect(content(root)).toContain('you may not read it')
     expect(onLinked).not.toHaveBeenCalled()
+  })
+
+  it('hands a link refused with a conflict to the page, which reads the settings again', async () => {
+    const conflict = new ApiError(409, 'the metadata changed')
+    aruna.putBucketMetadata.mockRejectedValueOnce(conflict)
+    const onRefused = vi.fn()
+    const { root } = await mountApp(component, { props: { mode: 'link', bucket: 'reads', nodeId: null, metadata: { database: false }, onRefused } })
+
+    await typeValue(field(root, 'dataset-link'), DATASET)
+    await click(button(root, 'Link dataset'))
+    await flush()
+
+    expect(onRefused).toHaveBeenCalledWith(conflict)
+    expect(content(root)).not.toContain('the metadata changed')
   })
 
   it('hands back no answer that arrives after the account or realm changed', async () => {
