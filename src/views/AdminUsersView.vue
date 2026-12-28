@@ -85,7 +85,7 @@ async function setBanned(user: ApiUser, banned: boolean) {
     await setAccountActive(user.user_id, !banned, client)
     if (epoch !== sessionEpoch.value) return
     banOpen.value = false
-    await loadDetail(user.user_id)
+    if (selected.value?.user_id === user.user_id) await loadDetail(user.user_id)
   } catch (err) {
     if (epoch === sessionEpoch.value) banError.value = errorMessage(err)
   } finally {

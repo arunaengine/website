@@ -257,6 +257,29 @@ describe('account actions in the user details', () => {
     cleo.app.unmount()
   })
 
+  it('reads a person again after an unban only while that person is still shown', async () => {
+    let answer: () => void = () => {}
+    setAccountActive.mockImplementation(() => new Promise<void>((resolve) => (answer = resolve)))
+    const { root, app } = await inspect('Cleo')
+    void click(action(root, 'Unban'))
+    await flush()
+    getUser.mockClear()
+    answer()
+    await flush()
+    expect(getUser.mock.calls).toEqual([['u2@r']])
+
+    void click(action(root, 'Unban'))
+    await flush()
+    await click(element(rowOf(root, 'Bob'), (node) => node.tag === 'button' && content(node).includes('Inspect')))
+    answer()
+    await flush()
+    await flush()
+    expect(getUser).toHaveBeenLastCalledWith('u1@r')
+    // Bob is not banned, so his actions name a ban.
+    expect(actions(root)).toEqual(['Revoke all tokens', 'Ban'])
+    app.unmount()
+  })
+
   it('offers no unban of an account that was merged into another one', async () => {
     const dan = await inspect('Dan')
     expect(content(dan.root)).toContain('Merged into another account')
