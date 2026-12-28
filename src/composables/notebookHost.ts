@@ -28,7 +28,8 @@ export function notebookHost(): NotebookHost {
       }
     },
     write: async (bucket, key, text, node) => {
-      await putTextObject(bucket, key, text, NOTEBOOK_CONTENT_TYPE, node, await referenceForNode(node, groupId() ?? ''))
+      // Null asks for a free name, since somebody may have taken it while the person decided.
+      await putTextObject(bucket, key, text, NOTEBOOK_CONTENT_TYPE, node, await referenceForNode(node, groupId() ?? ''), null)
     },
     selection: () => selection.files.value.map((file) => ({ bucket: file.bucket, key: file.key })),
     changed: () => emitPortalEvent(['notebooks', 'objects', 'usage']),
