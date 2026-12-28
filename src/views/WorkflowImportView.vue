@@ -193,7 +193,7 @@ const unchecked = computed(() => gitUnchecked.value || bucketUnchecked.value)
 // The bucket's node reads the files, so the check and the import go to that node.
 const bucketHolder = computed(() => (bucket.value && !isLocalNode(bucket.value.nodeId) ? bucket.value.nodeId : null))
 const objectsSource = computed(() => {
-  if (!bucket.value) return null
+  if (kind.value !== 'bucket' || !bucket.value) return null
   const settings = bucketSettings.value
   return { objects: { bucket: bucket.value.bucket, prefix: settings.prefix.trim() || undefined, entrypoint: settings.entry.trim() || undefined, node_id: bucket.value.nodeId } }
 })

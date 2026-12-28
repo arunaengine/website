@@ -58,6 +58,8 @@ const ReleasePicker = defineComponent({
 const NfcorePicker = defineComponent({ emits: ['pick'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('pick', pipeline) }, 'Pick demo') })
 let chosenBucket: { bucket: string; nodeId: string; groupId: string } | null = null
 const BucketChooser = defineComponent({ emits: ['choose'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', chosenBucket) }, 'Pick bucket') })
+const uploaded = { files: [{ path: 'main.nf', content: 'workflow {}', size: 11 }], entry: 'main.nf', language: 'nextflow' }
+const UploadedFiles = defineComponent({ emits: ['update:modelValue'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('update:modelValue', uploaded) }, 'Pick files') })
 
 const COMMIT = 'c'.repeat(40)
 const groupId = ref<string | null>('g1')
@@ -102,7 +104,7 @@ const View = compileClientComponent(new URL('../../../views/WorkflowImportView.v
   '@/components/compute/workflows/InputSummary.vue': moduleDefault(Summary),
   '@/components/compute/workflows/NfcorePicker.vue': moduleDefault(NfcorePicker),
   '@/components/compute/workflows/ReleasePicker.vue': moduleDefault(ReleasePicker),
-  '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(UploadedFiles),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Panel),
   '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
@@ -394,6 +396,28 @@ describe('the outcome of an import', () => {
     await click(importButton(root))
     await flush()
     expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ language: 'nextflow', objects: expect.objectContaining({ entrypoint: 'main.nf' }) }), { node: 'node-3' })
+  })
+})
+
+describe('switching the source', () => {
+  it('imports the uploaded files after a bucket was chosen on the other tab', async () => {
+    chosenBucket = { bucket: 'pipelines', nodeId: 'node-3', groupId: 'g1' }
+    const { root } = await mountApp(View)
+    await click(button(root, 'From a bucket'))
+    await click(button(root, 'Choose bucket'))
+    await click(button(root, 'Pick bucket'))
+    await typeValue(element(root, (node) => node.props.placeholder === 'Detected from files'), 'main.nf')
+    await click(button(root, 'Upload files'))
+    await click(button(root, 'Pick files'))
+    await click(button(root, 'Check'))
+    await flush()
+    const files = [{ path: 'main.nf', content: 'workflow {}' }]
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', files, entrypoint: 'main.nf' }, { node: null }, expect.any(AbortSignal))
+    await click(importButton(root))
+    await flush()
+    const body = createWorkflow.mock.calls[0]![0] as Record<string, unknown>
+    expect(body).toMatchObject({ upload: { files, entrypoint: 'main.nf' } })
+    expect(body.objects).toBeUndefined()
   })
 })
 
