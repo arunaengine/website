@@ -64,7 +64,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
     <div class="divide-y divide-border-subtle border-t border-border-subtle text-sm">
       <label class="flex cursor-pointer items-center justify-between gap-4 py-3.5">
         <span class="flex items-center gap-1.5 font-medium text-foreground">Save run record <InfoHint label="Records inputs, tools and results as a Provenance Run Crate." name="About the run record" /></span>
-        <Switch :checked="crate" aria-label="Keep a record of this run" @update:checked="(on: boolean) => emit('update:crate', on)" />
+        <Switch :checked="crate || dataset.enabled" :disabled="dataset.enabled" aria-label="Keep a record of this run" @update:checked="(on: boolean) => emit('update:crate', on)" />
       </label>
       <label class="flex cursor-pointer items-center justify-between gap-4 pt-3.5">
         <span class="font-medium text-foreground">Create results dataset</span>

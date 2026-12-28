@@ -294,6 +294,20 @@ describe('starting a workflow run', () => {
     scope.stop()
   })
 
+  it('asks for the run record with a results dataset, which the node makes from it', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    launch.crate.value = false
+    await settle()
+    expect(launch.request.value?.provenance).toEqual({ crate: false })
+    launch.dataset.value = { ...launch.dataset.value, enabled: true, name: 'Counts', description: 'Read counts' }
+    await settle()
+    expect(launch.request.value?.output?.dataset).toMatchObject({ name: 'Counts' })
+    expect(launch.request.value?.provenance).toEqual({ crate: true })
+    scope.stop()
+  })
+
   it('needs a results bucket for a realm run as well and never takes a table bucket for it', async () => {
     vi.useFakeTimers()
     const { launch, scope } = mountLaunch()

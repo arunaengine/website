@@ -767,7 +767,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       version: version.value,
       values: runValues,
       inputs,
-      provenance: { crate: crate.value },
+      // The node makes the results dataset only together with the run record.
+      provenance: { crate: crate.value || dataset.value.enabled },
     }
     const secrets = Object.fromEntries(secretRows.value.flatMap((row) => (row.name.trim() && row.binding ? [[row.name.trim(), row.binding]] : [])))
     if (Object.keys(secrets).length) body.secrets = secrets
