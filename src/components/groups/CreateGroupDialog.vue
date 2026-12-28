@@ -60,7 +60,7 @@ watch(
 )
 
 async function submit() {
-  if (!name.value.trim()) return
+  if (!name.value.trim() || saving.value) return
   submitError.value = null
   capReached.value = false
   try {
