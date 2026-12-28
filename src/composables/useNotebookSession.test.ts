@@ -369,6 +369,22 @@ describe('createNotebookSession', () => {
     scope.stop()
   })
 
+  it('leaves no cell running once the session has ended', async () => {
+    const { notebook, session: store, scope } = await setup()
+    notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })
+    const cells = ['done', 'running', 'queued'].map((phase) => ({ cell_id: phase, state: phase }))
+    session.getSessionState.mockResolvedValue(state({ state: 'busy', cells }))
+    await store.attachSaved()
+
+    await store.end()
+
+    expect(Object.keys(store.cellStates.value)).toEqual(['done'])
+    await store.attachSaved()
+    session.stream.emit({ id: 12, type: 'ended', data: { reason: 'idle' } })
+    expect(Object.keys(store.cellStates.value)).toEqual(['done'])
+    scope.stop()
+  })
+
   it('treats a session the node already ended as stopped', async () => {
     const { notebook, session: store, scope } = await setup()
     notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })

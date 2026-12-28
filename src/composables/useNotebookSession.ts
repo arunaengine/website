@@ -161,6 +161,7 @@ export function createNotebookSession(notebook: NotebookStore) {
     clearResumePoint(resumeScope, jobId.value)
     if (state.value) state.value = { ...state.value, state: 'ended', ended: event.data }
     kernel.value = 'dead'
+    dropUnfinished()
     closeStream()
   }
 
@@ -466,6 +467,7 @@ export function createNotebookSession(notebook: NotebookStore) {
       clearResumePoint(resumeScope, jobId.value)
       if (state.value) state.value = { ...state.value, state: 'ended', ended: { reason: 'ended' } }
       kernel.value = 'dead'
+      dropUnfinished()
     } catch (cause) {
       if (!active()) return
       error.value = errorMessage(cause)
@@ -506,6 +508,12 @@ export function createNotebookSession(notebook: NotebookStore) {
     if (cell) next[cellId] = cell
     else delete next[cellId]
     cellStates.value = next
+  }
+
+  /** The node tells of an ended session, but not of the cells that ended with it. */
+  function dropUnfinished() {
+    const finished = Object.entries(cellStates.value).filter(([, cell]) => cell.state !== 'queued' && cell.state !== 'running')
+    cellStates.value = Object.fromEntries(finished)
   }
 
   /** Sends one cell; answers the reason it was refused, or null. */
