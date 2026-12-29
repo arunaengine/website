@@ -41,6 +41,7 @@ const getBucketDistribution = vi.fn()
 const getPartTarget = vi.fn()
 
 interface QueuedUpload {
+  session?: unknown
   id: number
   bucket: string
   key: string
@@ -584,9 +585,11 @@ describe('AddFilesDialog', () => {
     )
     expect(updates).toHaveLength(0)
 
-    items.value = items.value.map((item) => ({ ...item, state: 'done' }))
+    const session = { nodeId: 'node-1', groupId: 'group-1', accessKeyId: 'k-1' }
+    items.value = items.value.map((item) => ({ ...item, state: 'done', session }))
     await vi.waitFor(() => expect(updates).toHaveLength(1))
 
+    expect(headObject).toHaveBeenCalledWith('reads', 'two.json', null, undefined, session)
     expect(Editor.findEntity(updates[0], `https://w3id.org/aruna/data/${BLAKE3}`)).toMatchObject({
       types: ['File'],
       properties: {
