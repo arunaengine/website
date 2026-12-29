@@ -41,7 +41,7 @@ async function render(roles = 'user') {
   })
   const modules: Record<string, unknown> = {
     vue: VueRuntime,
-    'vue-router': { useRoute: () => ({ params: { bucketId: 'lab', key: 'analysis.ipynb' }, query: { group: 'group' } }), useRouter: () => ({ push: vi.fn() }) },
+    'vue-router': { useRoute: () => ({ params: { bucketId: 'lab', key: 'analysis.ipynb' }, query: { group: 'group' }, fullPath: '/app/notebooks/lab/analysis.ipynb?node=n2&group=group' }), useRouter: () => ({ push: vi.fn() }) },
     '@lucide/vue': new Proxy({}, { get: () => Slotted }),
     '@/components/ui/Button.vue': moduleDefault(Button),
     '@/components/ui/IconButton.vue': moduleDefault(Button),
@@ -85,6 +85,12 @@ describe('notebook workspace controls', () => {
     expect(text).toContain('You may only read notebooks of Lab.')
     for (const label of ['Add cell', 'Save', 'Lock Markdown', 'Show files']) expect(() => button(root, label)).toThrow()
     expect(element(root, (node) => node.props.locked !== undefined).props.locked).toBe(true)
+    app.unmount()
+  })
+
+  it('comes back to the same node and group after signing in', async () => {
+    const { root, app } = await render()
+    expect(element(root, (node) => node.props['redirect-to'] !== undefined).props['redirect-to']).toBe('/app/notebooks/lab/analysis.ipynb?node=n2&group=group')
     app.unmount()
   })
 

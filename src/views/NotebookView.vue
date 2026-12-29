@@ -108,11 +108,6 @@ watch(myGroups, () => {
   if (notebook.loadDenied.value && !notebook.loading.value) void open()
 })
 
-// The key holds slashes, so every segment is encoded on its own.
-const redirectTo = computed(
-  () => `/app/notebooks/${encodeURIComponent(bucket.value)}/${key.value.split('/').map(encodeURIComponent).join('/')}`,
-)
-
 function runToHere(cellId: string) {
   const cells = notebook.cells.value
   const index = cells.findIndex((cell) => cell.id === cellId)
@@ -243,7 +238,7 @@ const savedLabel = computed(() => {
       disabled-description="Set features.tes to true in portal-config.json for this deployment; notebooks run on the same compute as every other run."
       sign-in-title="Sign in to open a notebook"
       sign-in-description="A notebook reads and writes stored data."
-      :redirect-to="redirectTo"
+      :redirect-to="route.fullPath"
     >
       <div class="w-full page-x space-y-6 py-6">
         <Notice v-if="notebook.loadError.value" tone="error">{{ notebook.loadError.value }}</Notice>
