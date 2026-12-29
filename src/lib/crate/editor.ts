@@ -768,9 +768,9 @@ export function profileShape(
 ): ProfileShape | undefined {
   if (!profile) return undefined
   if (entity.id === rootId(draft)) return profile.root
-  // A file or folder is described where it was picked, not by a root shape.
-  if (parts.has(entity.id)) return undefined
-  return entity.types.map((type) => profile.shapes[typeLabel(type)]).find(Boolean)
+  // A folder is described where it was picked, not by a root shape. A file has the rules of MediaObject.
+  const types = parts.has(entity.id) ? entity.types.filter((type) => typeLabel(type) !== 'Dataset') : entity.types
+  return types.map((type) => profile.shapes[typeLabel(type)] ?? profile.shapes[typeLabel(vocabTypeUri(type))]).find(Boolean)
 }
 
 /** The rule one shape holds for a property, whatever its obligation. */

@@ -580,6 +580,13 @@ describe('live issues', () => {
     expect(issues[0].message).toContain('Genomics recommends')
   })
 
+  it('asks a linked file for what the profile asks of files, as the node does', () => {
+    const profile = expectation({ shapes: { MediaObject: shape('File', [propertyRule({ valueName: 'encodingFormat', obligation: 'MUST' })]) } })
+    const draft = addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv', type: 'File' })
+
+    expect(liveIssues(draft, null, profile).some((issue) => issue.entityId === 's3://bucket/one.csv' && issue.property === 'encodingFormat')).toBe(true)
+  })
+
   it('leaves a linked file to its own checks', () => {
     // A profile that describes the root must not ask a folder for the same rows.
     const profile = expectation({ root: shape('Root dataset', [propertyRule({ valueName: 'identifier' })]) })
