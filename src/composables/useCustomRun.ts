@@ -1429,7 +1429,7 @@ function createStore(deps: CustomRunDeps) {
     inputs.value = dataRefs.map((input): TesDataRefEntry => {
       const name = input.name || input.path.split('/').filter(Boolean).pop() || 'input'
       const folder = input.type === 'DIRECTORY' ? parseS3Url(input.url ?? '') : null
-      const picked = nodes[input.url ?? ''] ? { nodeId: nodes[input.url ?? ''] } : {}
+      const picked = nodes[input.path] ? { nodeId: nodes[input.path] } : {}
       if (folder) return { kind: 'folder', bucket: folder.bucket, prefix: folder.key, name, basePath: `${input.path.replace(/\/$/, '')}/`, files: [], directory: true, ...picked }
       return { kind: 'file', url: input.url ?? '', path: input.path, name, ...picked }
     })
@@ -1455,7 +1455,13 @@ function createStore(deps: CustomRunDeps) {
     ramGb.value = r?.ram_gb != null ? String(gbToGib(r.ram_gb)) : ''
     diskGb.value = r?.disk_gb != null ? String(gbToGib(r.disk_gb)) : ''
 
-    if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes, nodes[match.scriptInput.url ?? ''])
+    if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes, nodes[match.scriptInput.path])
+    // A switch of the group just now forgets such choices, so they come after it.
+    await nextTick()
+    for (const output of source.outputs ?? []) {
+      const bucket = parseS3Url(output.url)?.bucket
+      if (bucket && nodes[output.path]) rememberResults({ bucket, nodeId: nodes[output.path]!, groupId: groupId.value })
+    }
     return notes
   }
 
@@ -1474,19 +1480,19 @@ function createStore(deps: CustomRunDeps) {
     source: TesTask,
     notes: string[],
     picked?: string,
-  ) {
+  ): Promise<boolean> {
     // A versioned object ARN names the node and exact version; it is read there and kept as is.
     const pinned = url ? nativeInput({ path: '', url }) : null
     const scriptRef = pinned?.url ? parseS3Url(pinned.url) : null
     if (!scriptRef) {
       notes.push('The original script has no s3:// address, so its content could not be restored.')
-      return
+      return false
     }
     const named = pinned?.source_node_id ?? picked
     if (!named && groupId.value) await s3.ensureSession(groupId.value).catch(() => {})
     if (!named && (!s3.hasActiveKey.value || !s3.endpoint.value)) {
       notes.push('S3 credentials are required to restore the script content; the editor shows the template.')
-      return
+      return false
     }
     try {
       const content = await readStored(scriptRef, pinned, picked)
@@ -1499,13 +1505,13 @@ function createStore(deps: CustomRunDeps) {
       for (const dependency of extracted.dependencies) void verifyDependency(dependency)
     } catch (err) {
       notes.push(`The script content could not be loaded from ${url} (${errorMessage(err)}); the editor shows the template.`)
-      return
+      return false
     }
-    if (id !== 'deno') return
+    if (id !== 'deno') return true
     const configInput = (source.inputs ?? []).find((input) => input.path === dependencyConfigPath.value)
     const config = configInput?.url ? nativeInput(configInput) : null
     const configRef = config?.url ? parseS3Url(config.url) : null
-    if (!configRef) return
+    if (!configRef) return true
     try {
       const list = dependenciesFromDenoConfig(await readStored(configRef, config))
       dependencies.value = list
@@ -1514,6 +1520,7 @@ function createStore(deps: CustomRunDeps) {
     } catch {
       notes.push('The npm dependency list (deno.json) could not be restored.')
     }
+    return true
   }
 
   function dismissRerun() {

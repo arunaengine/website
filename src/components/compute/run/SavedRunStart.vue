@@ -49,7 +49,7 @@ function databaseOf(entry: TesDataRefEntry): { title: string; release: string | 
   const arn = entry.kind === 'file' ? parseArunaArn(entry.url) : null
   const bucket = entry.kind === 'folder' ? entry.bucket : (arn?.bucket ?? parseS3Url(entry.url)?.bucket)
   if (!bucket) return null
-  const node = arn?.nodeId ?? localNodeId.value
+  const node = arn?.nodeId ?? entry.nodeId ?? localNodeId.value
   const row = databases.rows.value.find((entry) => entry.bucket === bucket && entry.places.some((place) => place.nodeId === node))
   if (!row) return null
   return { title: row.title ?? bucket, release: row.description?.version ?? null }

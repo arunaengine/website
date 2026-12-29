@@ -133,6 +133,18 @@ describe('saved run start', () => {
     databaseRows.value = []
   })
 
+  it('names the database of the node an input was picked on', async () => {
+    databaseRows.value = ['node-1', 'node-2'].map((nodeId) => ({
+      bucket: 'refs', places: [{ bucket: 'refs', nodeId }], title: `Database on ${nodeId}`, description: { title: '', version: '1', identifiers: [] }, metadata: { database: true, dataset: 'd1' },
+    }))
+    extraInputs = [{ kind: 'file', url: 's3://refs/k12.fna', path: '/work/in/k12.fna', name: 'k12.fna', nodeId: 'node-2' }]
+    const { root } = await mountApp(component)
+    expect(content(root)).toContain('Database on node-2')
+    expect(content(root)).not.toContain('Database on node-1')
+    extraInputs = []
+    databaseRows.value = []
+  })
+
   it('keeps the saved name of a fixed input and falls back to its file name', async () => {
     extraInputs = [
       { kind: 'file', url: 's3://refs/genome.fa', path: '/work/in/ref/genome.fa', name: 'Reference genome' },

@@ -79,7 +79,7 @@ const {
   language,
   reuseSelectedScript,
   selectedScript,
-  scriptUrl,
+  scriptPath,
   stagedScript,
   stagingBucket,
   stagingNode,
@@ -114,13 +114,19 @@ const savedRun = ref(false)
 const saveBlocked = computed(() =>
   (hasScript.value && !reuseSelectedScript.value) || newDependencyConfig.value ? 'Start the run before saving its script from run details.' : null,
 )
-/** The node of each picked input and of a stored script, by address: the address alone names none. */
-const pickedNodes = computed(() => {
+/** The node of each picked input, of a stored script and of each chosen results bucket, by container path. */
+function pickedNodes(): Map<string, string> {
   const nodes = inputNodes(inputs.value)
   const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
   const node = script && script.nodeId !== undefined && !script.ref ? script.nodeId ?? localNodeId.value : null
-  return node ? nodes.set(scriptUrl.value, node) : nodes
-})
+  if (node) nodes.set(scriptPath.value, node)
+  for (const output of task.value.outputs ?? []) {
+    const chosen = resultsNode(parseS3Url(output.url)?.bucket ?? '')
+    const results = chosen === undefined ? null : chosen ?? localNodeId.value
+    if (results) nodes.set(output.path, results)
+  }
+  return nodes
+}
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 
@@ -295,7 +301,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>, ch
   const bucketOf = (input: TesInput) => (input.url?.startsWith('s3://') ? parseS3Url(input.url)?.bucket : undefined)
   // An input that names no node stays one of the connected node where only the results were sent elsewhere.
   const moved = outputs.some((name) => chosen.get(name) !== undefined)
-  const source = (input: TesInput) => sources.get(input.url ?? '')
+  const source = (input: TesInput) => (bucketOf(input) ? sources.get(input.path) : undefined)
     ?? (moved && found.get(bucketOf(input) ?? '')?.nodes.includes(localNodeId.value ?? '') ? localNodeId.value ?? undefined : undefined)
   const pinned = (input: TesInput) => {
     const bucket = bucketOf(input)
@@ -336,7 +342,7 @@ async function run() {
     let draft = task.value
     // The form can change while the run is sent, so the chosen nodes are noted with the draft.
     const chosen = new Map(taskBuckets(draft).outputs.map((name) => [name, resultsNode(name)] as const))
-    const sources = pickedNodes.value
+    const sources = pickedNodes()
     // The draft names these keys; an edit while a session opens or the upload runs must not change what
     // is stored under them or pinned.
     const remote = stagingNode.value
@@ -457,6 +463,6 @@ async function run() {
     <RequestDialog v-model:open="requestOpen" :endpoint="endpoint" :sent-to="sentTo" />
     <TesDataRefDialog v-model:open="inputDialogOpen" mode="input" :mount-default="inputMountDefault" @add="addInputEntry" />
     <ScriptPickerDialog />
-    <SaveRunDialog v-model:open="saveOpen" :task="task" :nodes="pickedNodes" :blocked="saveBlocked" @saved="savedRun = true" />
+    <SaveRunDialog v-model:open="saveOpen" :task="task" :nodes="pickedNodes()" :blocked="saveBlocked" @saved="savedRun = true" />
   </div>
 </template>

@@ -104,10 +104,10 @@ describe('saved runs', () => {
     }
   })
 
-  it('keeps the node of a picked address, and reads no run whose nodes are broken', () => {
+  it('keeps the node of a picked input, and reads no run whose nodes are broken', () => {
     const storage = memory()
-    const nodes = { 's3://lab/genome.fna': 'node-b' }
-    writeSavedRuns([{ ...run('a'), nodes }, { ...run('b'), nodes: { 's3://lab/genome.fna': 1 } } as never], storage)
+    const nodes = { '/data/genome.fna': 'node-b' }
+    writeSavedRuns([{ ...run('a'), nodes }, { ...run('b'), nodes: { '/data/genome.fna': 1 } } as never], storage)
     expect(readSavedRuns(storage).map((item) => [item.id, item.nodes])).toEqual([['a', nodes]])
     expect(importRuns(exportRuns([{ ...run('a'), nodes }]), [])[0].nodes).toEqual(nodes)
   })

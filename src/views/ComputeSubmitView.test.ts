@@ -888,11 +888,15 @@ describe('run page', () => {
     await flush()
     form.addInputEntry({ kind: 'file', url: 's3://lab/reads.fq', path: '/work/in/reads.fq', name: 'reads.fq', nodeId: 'node-c' })
     form.addInputEntry({ kind: 'folder', bucket: 'lab', prefix: 'refs/', name: 'refs', basePath: '/work/in/refs/', files: [], directory: true, nodeId: 'node-c' })
+    // The same address on another node is another file.
+    form.addInputEntry({ kind: 'file', url: 's3://lab/reads.fq', path: '/work/in/twin.fq', name: 'twin.fq', nodeId: 'node-b' })
+    form.outputRows.value = [{ path: '/work/out/result.txt', bucket: 'results', key: 'out/result.txt', keyTouched: true }]
+    form.rememberResults({ bucket: 'results', nodeId: 'node-b', groupId: 'group-id' })
     await flush()
     const save = element(first.root, (node) => 'blocked' in node.props && 'task' in node.props)
     expect(save.props.blocked).toBeNull()
     const nodes = Object.fromEntries(save.props.nodes as Map<string, string>)
-    expect(nodes).toEqual({ 's3://tools/count.py': 'node-b', 's3://lab/reads.fq': 'node-c', 's3://lab/refs/': 'node-c' })
+    expect(nodes).toEqual({ '/work/script.py': 'node-b', '/work/in/reads.fq': 'node-c', '/work/in/refs': 'node-c', '/work/in/twin.fq': 'node-b', '/work/out/result.txt': 'node-b' })
     useSavedRuns().save({ id: 'far', name: 'Far', savedAt: '2026-10-28T10:00:00Z', task: save.props.task as Tes.TesTask, nodes, ask: { inputs: [], results: false } })
     first.app.unmount()
 
@@ -902,7 +906,8 @@ describe('run page', () => {
     await flush()
     expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b', undefined, { nodeId: 'node-b', groupId: 'group-id', accessKeyId: 'k-b' })
     expect(form.selectedScript.value).toMatchObject({ key: 'count.py', nodeId: 'node-b' })
-    expect(form.inputs.value.map((entry) => entry.nodeId)).toEqual(['node-c', 'node-c'])
+    expect(form.inputs.value.map((entry) => entry.nodeId)).toEqual(['node-c', 'node-c', 'node-b'])
+    expect(form.resultsNode('results')).toBe('node-b')
     expect(Object.fromEntries(element(again.root, (node) => 'blocked' in node.props && 'task' in node.props).props.nodes as Map<string, string>)).toEqual(nodes)
     s3.getObjectText.mockReset().mockResolvedValue('')
     useSavedRuns().remove('far')

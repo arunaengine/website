@@ -8,7 +8,7 @@ export interface SavedRun {
   name: string
   savedAt: string
   task: TesTask
-  /** The node each `s3://` address of the task was picked on; an address left out names none. */
+  /** The node each input was picked on and each result goes to, by container path, where one is known. */
   nodes?: Record<string, string>
   ask: {
     /** Container paths of the inputs chosen again at each start. */

@@ -535,12 +535,12 @@ export async function listedVersions(list: (cursor: string | undefined) => Promi
   return { files, stale }
 }
 
-/** The node each picked `s3://` input was listed on, by the url of its TES input. */
+/** The node each picked `s3://` input was listed on, by its container path: two nodes can have the same address. */
 export function inputNodes(entries: readonly TesDataRefEntry[]): Map<string, string> {
   const nodes = new Map<string, string>()
   for (const entry of entries) {
     if (!entry.nodeId) continue
-    for (const input of expandDataRefEntry(entry)) if (input.url?.startsWith('s3://')) nodes.set(input.url, entry.nodeId)
+    for (const input of expandDataRefEntry(entry)) if (input.url?.startsWith('s3://')) nodes.set(input.path, entry.nodeId)
   }
   return nodes
 }
