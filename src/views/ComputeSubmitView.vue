@@ -83,7 +83,7 @@ const {
   stagedScript,
   stagingBucket,
   stagingNode,
-  chosenNodes,
+  resultsNode,
   normalizedScriptKey,
   newDependencyConfig,
   dependencyConfigKey,
@@ -198,8 +198,9 @@ async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: s
 
 /** The nodes that may take the results: the chosen one with the copies of its bucket, or all where none was chosen. */
 function resultNodes(name: string, found: { nodes: string[]; ranges: DistributedBucket[] }): string[] {
-  if (!chosenNodes.has(name)) return found.nodes
-  const chosen = chosenNodes.get(name) ?? localNodeId.value
+  const choice = resultsNode(name)
+  if (choice === undefined) return found.nodes
+  const chosen = choice ?? localNodeId.value
   const copies = found.ranges.map((set) => set.members.map((member) => member.nodeId)).find((nodes) => nodes.includes(chosen ?? ''))
   return found.nodes.filter((node) => node === chosen || copies?.includes(node))
 }
@@ -272,6 +273,9 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   const unavailable = (name: string) =>
     new Error(`The bucket lookup did not reach every node, so the node holding ${name} is unknown. The run was not started; try again.`)
   const missing = names.find((name) => !holders.get(name)?.length)
+  if (missing && !found.get(missing)!.partial && found.get(missing)!.nodes.length) {
+    throw new Error(`${displayName(resultsNode(missing) ?? localNodeId.value ?? '')} no longer holds bucket ${missing}, so the run was not started.`)
+  }
   if (missing) throw found.get(missing)!.partial ? unavailable(missing) : new Error(`No node holds bucket ${missing}, so the run was not started.`)
   const route = runRoute(draft, holders, localNodeId.value)
   const partial = outputs.find((name) => found.get(name)!.partial)
@@ -279,8 +283,11 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   if (!route) throw new Error('Run not started. Choose result buckets on one node.')
   // A pick is read on the node it was listed on, though the receiving node has a bucket of the same name.
   const receiving = route.node ?? localNodeId.value
-  const source = (input: TesInput) => (input.url ? sources.get(input.url) : undefined)
   const bucketOf = (input: TesInput) => (input.url?.startsWith('s3://') ? parseS3Url(input.url)?.bucket : undefined)
+  // An input that names no node stays one of the connected node where only the results were sent elsewhere.
+  const moved = outputs.some((name) => resultsNode(name) !== undefined)
+  const source = (input: TesInput) => sources.get(input.url ?? '')
+    ?? (moved && found.get(bucketOf(input) ?? '')?.nodes.includes(localNodeId.value ?? '') ? localNodeId.value ?? undefined : undefined)
   const pinned = (input: TesInput) => {
     const bucket = bucketOf(input)
     const node = source(input)

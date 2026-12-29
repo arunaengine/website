@@ -14,6 +14,7 @@ let extraInputs: unknown[] = []
 let askResults = false
 let envRows = ref<Array<{ key: string; value: string }>>([])
 const chooseResults = vi.fn()
+const rememberResults = vi.fn()
 const SelectStub = defineComponent({
   emits: ['update:modelValue'],
   setup: (_, { emit }) => () => h('select', { onChange: (value: string) => emit('update:modelValue', value) }),
@@ -43,6 +44,8 @@ function custom() {
     envRows,
     answerInput: () => {},
     chooseResults,
+    rememberResults,
+    groupId: ref('g1'),
     editSaved: () => {},
   }
 }
@@ -171,6 +174,8 @@ describe('saved run start', () => {
     await VueRuntime.nextTick()
 
     expect(chooseResults).toHaveBeenLastCalledWith('linked', 'runs/')
+    // Linked folders are offered for this node only, whichever node an earlier choice named.
+    expect(rememberResults).toHaveBeenLastCalledWith({ bucket: 'linked', nodeId: 'node-1', groupId: 'g1' })
     expect(nodes(root).find((node) => node.tag === 'select')!.props.modelValue).toBe('linked')
     askResults = false
   })

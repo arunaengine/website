@@ -209,13 +209,11 @@ const useNodeOnboardingModule = {
   }),
 }
 const icons = new Proxy({}, { get: () => GenericStub })
-// Picks one script or the results bucket of node-b, whose bucket names another node has as well.
+// Picks one script of node-b, whose bucket name another node has as well, and hands the form to a test.
+let form: ReturnType<typeof CustomRun.injectCustomRun>
 const ScriptPickerStub = defineComponent(() => {
-  const { onScriptPick, rememberBucket } = CustomRun.injectCustomRun()
-  return () => [
-    h('button', { onClick: () => onScriptPick({ bucket: 'tools', key: 'count.py', name: 'count.py', nodeId: 'node-b' }) }, 'Pick far script'),
-    h('button', { onClick: () => rememberBucket({ bucket: 'results', nodeId: 'node-b', groupId: 'group-id' }) }, 'Choose far results'),
-  ]
+  form = CustomRun.injectCustomRun()
+  return () => h('button', { onClick: () => form.onScriptPick({ bucket: 'tools', key: 'count.py', name: 'count.py', nodeId: 'node-b' }) }, 'Pick far script')
 })
 const RouteStub = defineComponent(() => () => h('div'))
 
@@ -598,10 +596,11 @@ describe('run page', () => {
   })
 
   it('sends the results to the node their bucket was chosen on, though this node has one of the same name', async () => {
-    const start = async (choose: boolean, nodes: string[], set?: string) => {
+    const on = (nodeId: string) => ({ bucket: 'results', nodeId, groupId: 'group-id' })
+    const start = async (choose: () => void, nodes: string[], set?: string) => {
       const mounted = await mount(ComputeSubmitView, '/app/compute/new')
       await fillValidRun(mounted.root)
-      if (choose) await click(button(mounted.root, 'Choose far results'))
+      choose()
       searchBuckets.mockImplementationOnce(async (q: string) => ({
         hits: nodes.map((node_id) => ({ bucket: q, node_id, group_id: 'group-id', ...(set ? { set_id: set } : {}) })),
         nodes_failed: 0,
@@ -613,16 +612,29 @@ describe('run page', () => {
       await flush()
       const text = content(mounted.root)
       mounted.app.unmount()
-      return { base: (createTask.mock.calls as unknown[][])[0]?.[1], started: createTask.mock.calls.length, text }
+      const [task, base] = (createTask.mock.calls as unknown as Array<[Tes.TesTask, string | undefined]>)[0] ?? []
+      return { base, input: task?.inputs?.[0]?.url, started: createTask.mock.calls.length, text }
     }
-    expect(await start(false, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: undefined })
-    expect(await start(true, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: 'https://node-b.example.org/api/v1' })
-    const gone = await start(true, ['node-id'])
+    const far = () => form.rememberBucket(on('node-b'))
+    expect(await start(() => {}, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: undefined })
+    expect(await start(far, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: 'https://node-b.example.org/api/v1' })
+    const gone = await start(far, ['node-id'])
     expect(gone.started).toBe(0)
-    expect(gone.text).toContain('No node holds bucket results')
+    expect(gone.text).toContain('Node node-b no longer holds bucket results')
+    // The results of a saved run stay where they were chosen when the script takes that name elsewhere.
+    expect(await start(() => (form.rememberResults(on('node-id')), far()), ['node-id', 'node-b'])).toMatchObject({ started: 1, base: undefined })
+    // An input that names no node is one of this node, and is read there.
+    const version = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
+    listBucketObjects.mockResolvedValueOnce({ objects: [{ key: 'in.txt', version_id: version }], next_cursor: null })
+    const fixed = () => (far(), form.addInputEntry({ kind: 'file', url: 's3://results/in.txt', path: '/work/in.txt', name: 'in.txt' }))
+    expect(await start(fixed, ['node-id', 'node-b'])).toMatchObject({
+      started: 1,
+      base: 'https://node-b.example.org/api/v1',
+      input: ContentIdentity.versionObjectId('realm', 'node-id', 'results', 'in.txt', version),
+    })
     // The members of a distributed bucket hold the same files, so each of them still takes the run.
     getBucketDistribution.mockResolvedValueOnce({ members: [{ node_id: 'node-b', state: 'ready' }, { node_id: 'node-id', state: 'ready' }], ranges: [] })
-    expect(await start(true, ['node-b'], 'set-1')).toMatchObject({ started: 1, base: undefined })
+    expect(await start(far, ['node-b'], 'set-1')).toMatchObject({ started: 1, base: undefined })
   })
 
   it('reports a repeated search page separately from failed node coverage', async () => {
