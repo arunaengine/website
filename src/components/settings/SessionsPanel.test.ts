@@ -169,8 +169,8 @@ describe('SessionsPanel', () => {
   it('signs out every other open sign-in after asking, never this browser', async () => {
     sessions.value = [
       session({ session_id: 'here', current: true }),
-      session({ session_id: 'a' }),
-      session({ session_id: 'b' }),
+      session({ session_id: 'a', created_at: '2026-10-28T11:00:00Z' }),
+      session({ session_id: 'b', created_at: '2026-10-28T10:00:00Z' }),
       session({ session_id: 'gone', revoked: true }),
     ]
     const { root } = await mountApp(SessionsPanel)
