@@ -953,9 +953,10 @@ function requestDelete() {
 // Only the node that admitted a run lists and deletes it. A run opened by its link does not name that
 // node for sure, so after a miss the other nodes are asked, and one that fails leaves it open.
 async function deleteRun() {
-  const others = props.apiBase ? [] : realmTargets.value.filter((node) => !node.isLocal && node.apiBase).map((node) => node.apiBase!)
-  let failed: unknown
-  for (const base of [props.apiBase, ...others]) {
+  const others = props.apiBase ? [] : realmTargets.value.filter((node) => !node.isLocal)
+  // A node without an address cannot be asked, so it may still list the run.
+  let failed: unknown = others.some((node) => !node.apiBase) ? new Error('No node that can be reached lists this run. Another node may still list it.') : undefined
+  for (const base of [props.apiBase, ...others.flatMap((node) => node.apiBase ?? [])]) {
     try {
       return await deleteJob(props.taskId, base)
     } catch (err) {

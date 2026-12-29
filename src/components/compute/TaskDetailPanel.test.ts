@@ -8,6 +8,7 @@ import type { TesTask } from '@/lib/tes'
 const getTask = vi.fn()
 const cancelTask = vi.fn()
 const deleteJob = vi.fn()
+const targets = ref<Array<{ nodeId: string; isLocal: boolean; apiBase: string | null }>>([{ nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' }])
 const getJob = vi.fn()
 const push = vi.fn()
 const hasActiveKey = ref(false)
@@ -38,7 +39,7 @@ const named: Record<string, unknown> = {
   '@/composables/useAruna': {
     useAruna: () => ({ myGroups: ref([]), apiBaseUrl: ref('https://here.test/api/v1'), metadataAtPath: vi.fn(async () => null), downloadProvenanceCrate: vi.fn(), getFileOrigin: vi.fn(), getRun: vi.fn(async () => null), loadRoCrate: vi.fn() }),
   },
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string | null) => id ?? 'this node', targets: ref([{ nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]) }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string | null) => id ?? 'this node', targets }) },
   '@/composables/useS3': { useS3: () => ({ hasActiveKey, ensureSession, activateContext, endpoint: ref('https://s3.here.test') }) },
   '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
@@ -156,6 +157,19 @@ describe('the run details', () => {
     expect(deleteJob).toHaveBeenLastCalledWith('J1', 'https://n2.test/api/v1')
     expect(mounted.events).toEqual(['deleted', 'open:false'])
     mounted.app.unmount()
+  })
+
+  it('does not call a run deleted while a node without an address may list it', async () => {
+    getTask.mockResolvedValue(task('COMPLETE'))
+    targets.value = [{ nodeId: 'n3', isLocal: false, apiBase: null }]
+    deleteJob.mockRejectedValueOnce(new ApiError(404, 'not found'))
+    const mounted = await mount()
+    await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Confirm delete'))
+    expect(content(mounted.root)).toContain('Another node may still list it.')
+    expect(mounted.events).toEqual([])
+    mounted.app.unmount()
+    targets.value = [{ nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
   })
 
   it('keeps the dialog with the reason when the node has not finished the run, and counts a gone run as deleted', async () => {
