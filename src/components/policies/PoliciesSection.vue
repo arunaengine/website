@@ -74,7 +74,7 @@ function rowKey(policy: Policy): string {
 
 let loadSeq = 0
 // True when this read's answer is the one in place.
-async function load(): Promise<boolean> {
+async function load(keepEdits = false): Promise<boolean> {
   const seq = ++loadSeq
   loading.value = true
   loadError.value = null
@@ -88,10 +88,11 @@ async function load(): Promise<boolean> {
         ? await getGroupPolicies(props.groupId)
         : await getRealmPolicies()
     if (seq !== loadSeq) return false
+    // The edits as they are now, so one made while the answer was on its way counts too.
+    draft.value = keepEdits ? reapplyEdits(response.policies, stored.value, draft.value) : response.policies.map((policy) => ({ ...policy }))
     stored.value = response.policies
-    draft.value = response.policies.map((policy) => ({ ...policy }))
     setHash.value = response.set_hash
-    openIds.value = []
+    if (!keepEdits) openIds.value = []
     return true
   } catch (err) {
     if (seq !== loadSeq) return false
@@ -141,14 +142,7 @@ function revert() {
 }
 
 // After a stale write: reads the newer set and keeps this draft's edits on top of it.
-async function reloadKeepingEdits() {
-  const base = stored.value
-  const edits = draft.value
-  const open = openIds.value
-  if (!(await load())) return
-  draft.value = reapplyEdits(stored.value, base, edits)
-  openIds.value = open
-}
+const reloadKeepingEdits = () => load(true)
 
 // An answer that lands after another scope, group or read took over is dropped.
 async function save() {

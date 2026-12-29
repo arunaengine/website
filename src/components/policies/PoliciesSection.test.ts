@@ -161,6 +161,25 @@ describe('the request policies of a scope', () => {
     app.unmount()
   })
 
+  it('keeps an edit that was made while the newer set was read', async () => {
+    setRealmPolicies.mockRejectedValueOnce(new ApiError(409, 'stale'))
+    const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
+    await click(button(root, 'New policy'))
+    await click(button(root, 'Fill new'))
+    await click(button(root, 'Save policies'))
+    let answer = (_: unknown) => {}
+    getRealmPolicies.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const reloads = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Reload')
+    void click(reloads.at(-1)!)
+    await flush()
+    await click(button(root, 'Remove no-public'))
+    answer({ policies: [STORED], set_hash: 'h3' })
+    await flush()
+    expect(rows(root)).not.toContain('no-public')
+    expect(rows(root)).toHaveLength(1)
+    app.unmount()
+  })
+
   it('takes no edit of one group to another whose policies are read at the second try', async () => {
     getGroupPolicies.mockResolvedValueOnce({ policies: [STORED], set_hash: 'g1' })
     const groupId = ref('g1')
