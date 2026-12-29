@@ -580,14 +580,17 @@ function createStore(deps: CustomRunDeps) {
   function useInputAsScript(index: number) {
     const entry = inputs.value[index]
     if (!entry || entry.kind !== 'file') return
-    const parsed = parseS3Url(entry.url)
+    // A file of another node can name its node and version in its address.
+    const native = nativeInput({ url: entry.url, path: entry.path })
+    const parsed = parseS3Url(native.url ?? '')
     if (!parsed) return
+    const nodeId = native.source_node_id ?? entry.nodeId
     customScript.value = true
     setScriptPath(entry.path)
     removeInputEntry(index)
     // A pick that would replace edited content asks in the picker dialog first.
     if (editorHasCustomContent.value) loadScriptOpen.value = true
-    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name, nodeId: entry.nodeId && !deps.isLocalNode(entry.nodeId) ? entry.nodeId : null })
+    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name, nodeId: nodeId && !deps.isLocalNode(nodeId) ? nodeId : null })
   }
 
   // ── Resources ──────────────────────────────────────────────────────────────

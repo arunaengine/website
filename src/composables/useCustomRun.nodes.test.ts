@@ -91,6 +91,13 @@ describe('run buckets', () => {
     store.useInputAsScript(store.inputs.value.length - 1)
     await vi.waitFor(() => expect(store.selectedScript.value?.nodeId).toBe('node-2'))
     expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2')
+
+    // A file picked from another bucket names its node and version in the address.
+    getObjectText.mockClear()
+    store.script.value = ''
+    store.inputs.value.push({ kind: 'file', name: 'b.py', path: '/work/b.py', url: 'arn:aruna:realm:node-2:s3/demo/tools/b.py@01ARZ3NDEKTSV4RRFFQ69G5FAV' })
+    store.useInputAsScript(store.inputs.value.length - 1)
+    await vi.waitFor(() => expect(store.selectedScript.value).toMatchObject({ key: 'tools/b.py', nodeId: 'node-2' }))
     scope.stop()
   })
 
