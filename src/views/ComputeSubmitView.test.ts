@@ -914,6 +914,26 @@ describe('run page', () => {
     again.app.unmount()
   })
 
+  it('starts no saved run whose script could not be read', async () => {
+    s3.getObjectText.mockRejectedValueOnce(new Error('The node is away.'))
+    useSavedRuns().save({
+      id: 'lost', name: 'Lost', savedAt: '2026-10-28T10:00:00Z',
+      task: { name: 'Lost', executors: [{ image: 'uv', command: ['uv', 'run', '--no-project', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/run.py', type: 'FILE' }] },
+      ask: { inputs: [], results: false },
+    })
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?saved=lost')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(form.problems.value.map((problem) => problem.text)).toContain('Edit the template, its script could not be read')
+    await click(runButton(mounted.root))
+    await flush()
+    expect(createTask).not.toHaveBeenCalled()
+    form.editSaved()
+    expect(form.problems.value.map((problem) => problem.text)).not.toContain('Edit the template, its script could not be read')
+    useSavedRuns().remove('lost')
+    mounted.app.unmount()
+  })
+
   it('asks again for the secret values of a saved run', async () => {
     useSavedRuns().save({
       id: 'r2', name: 'Upload', savedAt: '2026-10-28T10:00:00Z',

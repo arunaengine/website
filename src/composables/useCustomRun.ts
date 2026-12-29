@@ -1180,6 +1180,9 @@ function createStore(deps: CustomRunDeps) {
     if (savedStart.value && !resultsChosen.value) {
       list.push({ section: 'section-saved', field: 'saved-results', text: 'Choose the results folder' })
     }
+    if (savedStart.value && scriptLost.value) {
+      list.push({ section: 'section-saved', field: 'section-saved', text: 'Edit the template, its script could not be read' })
+    }
     for (const problem of targetProblems.value) {
       list.push({ section: 'section-placement', field: 'run-node', text: problem })
     }
@@ -1340,6 +1343,8 @@ function createStore(deps: CustomRunDeps) {
   const savedStart = ref<{ run: SavedRun; notes: string[] } | null>(null)
   const savedError = ref<string | null>(null)
   const resultsChosen = ref(false)
+  /** The script of the saved run could not be read, so the editor holds another one. */
+  const scriptLost = ref(false)
   /** The asked inputs of the saved run that have no pick yet. */
   const openInputs = computed(() => {
     const asked = savedStart.value?.run.ask.inputs ?? []
@@ -1455,7 +1460,7 @@ function createStore(deps: CustomRunDeps) {
     ramGb.value = r?.ram_gb != null ? String(gbToGib(r.ram_gb)) : ''
     diskGb.value = r?.disk_gb != null ? String(gbToGib(r.disk_gb)) : ''
 
-    if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes, nodes[match.scriptInput.path])
+    scriptLost.value = match ? !(await restoreScript(match.scriptInput.url, match.runtime.id, source, notes, nodes[match.scriptInput.path])) : false
     // A switch of the group just now forgets such choices, so they come after it.
     await nextTick()
     for (const output of source.outputs ?? []) {
