@@ -915,6 +915,29 @@ describe('run page', () => {
     again.app.unmount()
   })
 
+  it('asks for no script again, also in a template that was saved to ask for it, and starts nothing while it opens', async () => {
+    useSavedRuns().save({
+      id: 'asks', name: 'Asks', savedAt: '2026-10-28T10:00:00Z',
+      task: { name: 'Asks', executors: [{ image: 'uv', command: ['uv', 'run', '--no-project', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/run.py', type: 'FILE' }, { name: 'reads', path: '/work/in/reads.fq', url: 's3://lab/reads.fq', type: 'FILE' }] },
+      ask: { inputs: ['/work/script.py', '/work/in/reads.fq'], results: false },
+    })
+    let answer = (_: string) => {}
+    s3.getObjectText.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python&saved=asks')
+    await flush()
+    await click(runButton(mounted.root))
+    await flush()
+    expect(createTask).not.toHaveBeenCalled()
+    answer('print("saved")\n')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(form.script.value).toBe('print("saved")\n')
+    expect(form.openInputs.value).toEqual(['/work/in/reads.fq'])
+    expect(form.savedStart.value?.run.ask.inputs).toEqual(['/work/in/reads.fq'])
+    useSavedRuns().remove('asks')
+    mounted.app.unmount()
+  })
+
   it('starts no saved run whose script could not be read', async () => {
     s3.getObjectText.mockRejectedValueOnce(new Error('The node is away.'))
     useSavedRuns().save({

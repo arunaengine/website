@@ -70,7 +70,7 @@ import { nodesByBucket } from '@/composables/useBucketCount'
 import { isHiddenBucket, pickDefaultBucket } from '@/lib/workspaces'
 import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { errorMessage, gbToGib, gibToGb } from '@/lib/utils'
-import { isSecretName, type SavedRun } from '@/lib/savedRuns'
+import { askableInputs, isSecretName, type SavedRun } from '@/lib/savedRuns'
 import { useSavedRuns } from '@/composables/useSavedRuns'
 import { readDefaults, rememberDefaults } from '@/composables/useInputDefaults'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -1358,11 +1358,14 @@ function createStore(deps: CustomRunDeps) {
 
   async function applySaved(id: string) {
     savedError.value = null
-    const run = savedRuns.find(id)
-    if (!run) {
+    const found = savedRuns.find(id)
+    if (!found) {
       savedError.value = 'This run template is not on this computer.'
       return
     }
+    // A template saved before could ask for its script too, which then entered the request twice.
+    const askable = new Set(askableInputs(found.task).map((input) => input.path))
+    const run = { ...found, ask: { ...found.ask, inputs: found.ask.inputs.filter((path) => askable.has(path)) } }
     rerunLoading.value = true
     try {
       const notes = await fillFrom(run.task, run.nodes)

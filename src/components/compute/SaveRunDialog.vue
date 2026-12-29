@@ -12,8 +12,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import { useSavedRuns } from '@/composables/useSavedRuns'
-import { detectQuickRun } from '@/lib/quickRuntimes'
-import { savedTask } from '@/lib/savedRuns'
+import { askableInputs, savedTask } from '@/lib/savedRuns'
 import type { TesTask } from '@/lib/tes'
 
 const props = defineProps<{ open: boolean; task: TesTask | null; nodes?: ReadonlyMap<string, string>; blocked?: string | null }>()
@@ -24,12 +23,7 @@ const name = ref('')
 const asked = ref<string[]>([])
 const results = ref(false)
 
-// The script and its package list open with the template and are changed there, not asked for as data.
-const inputs = computed(() => {
-  const script = props.task && detectQuickRun(props.task)?.scriptInput
-  const config = (path: string) => Boolean(script) && Boolean(props.task?.executors[0]?.command.includes(`--config=${path}`))
-  return (props.task?.inputs ?? []).filter((input) => input.url && input !== script && !config(input.path))
-})
+const inputs = computed(() => (props.task ? askableInputs(props.task) : []))
 const hasOutputs = computed(() => Boolean(props.task?.outputs?.length))
 
 watch(() => props.open, (open) => {

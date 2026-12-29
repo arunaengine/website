@@ -325,6 +325,8 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>, ch
 }
 
 async function run() {
+  // The form holds another script until an earlier run or a template is open.
+  if (rerunLoading.value) return
   if (problems.value.length) {
     jumpTo(problems.value[0].section, problems.value[0].field)
     return

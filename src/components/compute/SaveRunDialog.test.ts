@@ -1,7 +1,6 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
-import * as QuickRuntimes from '@/lib/quickRuntimes'
 import * as SavedRuns from '@/lib/savedRuns'
 import type { TesTask } from '@/lib/tes'
 import { button, click, compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
@@ -14,7 +13,6 @@ const SaveRunDialog = compileClientComponent(new URL('./SaveRunDialog.vue', impo
   ...Object.fromEntries(['Dialog', 'DialogContent', 'DialogDescription', 'DialogFooter', 'DialogHeader', 'DialogTitle', 'Input'].map((name) => [`@/components/ui/${name}.vue`, moduleDefault(Plain)])),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })),
   '@/composables/useSavedRuns': { useSavedRuns: () => ({ save, failure: ref(null) }) },
-  '@/lib/quickRuntimes': QuickRuntimes,
   '@/lib/savedRuns': SavedRuns,
 })
 

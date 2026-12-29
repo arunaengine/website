@@ -1,7 +1,8 @@
 // "My runs": runs a person saved to start again, kept only in this browser or desktop app.
 // A saved run is the run request as it was, plus which inputs and whether the results folder
 // are asked again each time. A file export carries them to another computer.
-import { TES_IDEMPOTENCY_TAG, type TesTask } from '@/lib/tes'
+import { detectQuickRun } from '@/lib/quickRuntimes'
+import { TES_IDEMPOTENCY_TAG, type TesInput, type TesTask } from '@/lib/tes'
 
 export interface SavedRun {
   id: string
@@ -43,6 +44,13 @@ export function savedTask(task: TesTask): TesTask {
       : {}),
   }))
   return { ...rest, executors }
+}
+
+/** The inputs a start can ask for: the script and its package list open with the run and are changed there. */
+export function askableInputs(task: TesTask): TesInput[] {
+  const script = detectQuickRun(task)?.scriptInput
+  const config = (path: string) => Boolean(script) && task.executors[0]!.command.includes(`--config=${path}`)
+  return (task.inputs ?? []).filter((input) => input.url && input !== script && !config(input.path))
 }
 
 const withoutSecrets = (run: SavedRun): SavedRun => ({ ...run, task: savedTask(run.task) })
