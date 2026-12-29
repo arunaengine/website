@@ -133,6 +133,15 @@ async function save() {
     return
   }
   if (page.size.value && !made) return
+  // Files that are not saved yet need the data the draft shows, so a missing table is read again first.
+  const source = draft.spec.source
+  if (made && !draft.made.commit && source?.type === 'file' && !builder.table.value) {
+    making.value = true
+    const read = await builder.loadFile(source)
+    making.value = false
+    if (typeof read === 'string') failure.value = { step: 'commit', text: read, unconfirmed: false, taken: false }
+    if (!read || typeof read === 'string') return
+  }
   const hostNode = made ? made.host_node : page.host.value?.nodeId ?? null
   const name = draft.name.trim()
   const rooted = Object.fromEntries(Object.entries(savedFiles(draft, name, builder.table.value)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))

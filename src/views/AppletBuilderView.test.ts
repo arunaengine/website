@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { madeWords, STEP_WORDS, type Made } from '@/lib/applets/making'
 import { newSpec } from '@/lib/applets/spec'
 import { PARTS } from '@/lib/applets/steps'
@@ -19,6 +19,7 @@ const builder = {
   ownerKey: () => 'owner',
   updateFor: (_owner: string, change: (value: typeof draft) => void) => change(draft),
   discard: vi.fn(),
+  loadFile: vi.fn(),
 }
 const parts = ref([true, true, true, true])
 const page = { done: (index: number) => parts.value[index]!, size: ref<string | null>(null), host: ref({ nodeId: 'n2' }) }
@@ -85,7 +86,7 @@ async function render() {
 }
 
 beforeEach(() => {
-  Object.assign(draft, { name: 'Reef depths', slug: 'reef-depths', dataset: 'new', way: 'hand', open: 0, reach: 0, made: { ...NOTHING } })
+  Object.assign(draft, { spec: newSpec(), name: 'Reef depths', slug: 'reef-depths', dataset: 'new', way: 'hand', open: 0, reach: 0, made: { ...NOTHING } })
   parts.value = [true, true, true, true]
   page.size.value = null
   choices.hostState.value = 'ready'
@@ -97,6 +98,8 @@ beforeEach(() => {
   nodeClientReady.mockClear()
   push.mockClear()
   builder.discard.mockClear()
+  builder.table.value = null
+  builder.loadFile.mockReset()
 })
 
 describe('new applet page', () => {
@@ -179,5 +182,38 @@ describe('new applet page', () => {
     await click(marked(root, 'data-builder-go-on'))
     expect(nodeClientReady).toHaveBeenCalledWith('n7', 1)
     expect(makeApplet).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on with unsaved files only once the data the draft shows is read again', async () => {
+    const source = { type: 'file' as const, bucket: 'raw', key: 'depths.csv', node: 'n7' }
+    draft.spec = { ...newSpec(), kind: 'chart', source }
+    draft.made = { ...NOTHING, applet: sampleApplet({ applet_id: 'a9', host_node: 'n7' }), unsure: 'commit' }
+    builder.loadFile.mockResolvedValueOnce('depths.csv could not be read from raw. The node that holds it did not answer.')
+    makeApplet.mockResolvedValue({ made: draft.made, failed: { step: 'commit', text: 'no answer', unconfirmed: true, taken: false } })
+    const root = await render()
+    await click(marked(root, 'data-builder-go-on'))
+    await flush()
+    expect(builder.loadFile).toHaveBeenCalledWith(source)
+    expect(makeApplet).not.toHaveBeenCalled()
+    expect(content(marked(root, 'data-builder-made'))).toContain('depths.csv could not be read from raw.')
+
+    // Another draft took its place while the file was read: nothing is sent for either.
+    builder.loadFile.mockResolvedValueOnce(null)
+    await click(marked(root, 'data-builder-go-on'))
+    await flush()
+    expect(makeApplet).not.toHaveBeenCalled()
+
+    builder.loadFile.mockImplementationOnce(async () => (builder.table.value = { columns: [] } as never))
+    await click(marked(root, 'data-builder-go-on'))
+    await flush()
+    expect(makeApplet).toHaveBeenCalledTimes(1)
+
+    // Its files are saved, so the version needs no data anymore.
+    builder.table.value = null
+    draft.made = { ...draft.made, commit: 'c2', unsure: 'release' }
+    await click(marked(root, 'data-builder-go-on'))
+    await flush()
+    expect(builder.loadFile).toHaveBeenCalledTimes(3)
+    expect(makeApplet).toHaveBeenCalledTimes(2)
   })
 })
