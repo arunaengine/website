@@ -258,4 +258,33 @@ describe('the list and its refresh', () => {
     expect(state.browseBusy.value).toBe(false)
     close()
   })
+
+  it('repeats every part of a search that is shown and says that it is busy', async () => {
+    const { state, calls, pending, close } = await open({ searching: true })
+    vi.clearAllMocks()
+    state.refreshShown()
+    expect(state.refreshBusy.value).toBe(true)
+    await settle()
+    expect(calls.search).toHaveBeenCalledOnce()
+    expect(calls.files).toHaveBeenCalledOnce()
+    expect(calls.buckets).toHaveBeenCalledOnce()
+    expect(calls.people).toHaveBeenCalledOnce()
+    expect(calls.list).not.toHaveBeenCalled()
+    expect(state.refreshBusy.value).toBe(false)
+    pending.value = true
+    expect(state.refreshBusy.value).toBe(true)
+    close()
+  })
+
+  it('reads the list again without a search', async () => {
+    const { state, calls, close } = await open({ searching: false })
+    vi.clearAllMocks()
+    state.refreshShown()
+    expect(state.refreshBusy.value).toBe(true)
+    await settle()
+    expect(calls.list).toHaveBeenCalledWith(expect.anything(), true)
+    expect(calls.search).not.toHaveBeenCalled()
+    expect(state.refreshBusy.value).toBe(false)
+    close()
+  })
 })

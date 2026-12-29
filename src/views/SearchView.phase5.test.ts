@@ -49,7 +49,7 @@ describe('Datasets page layout', () => {
     expect(actions).toContain("name: 'dataset-new'")
     expect(actions).toContain("name: 'presets'")
     expect(actions).toContain('Import an RO-Crate, a repository record or a dataset from another realm')
-    expect(actions).toContain('<RefreshButton')
+    expect(actions).toContain('<RefreshButton v-if="!expertMode" :busy="refreshBusy" @click="state.refreshShown" />')
     expect(actions).toContain('aria-label="More actions"')
     expect(actions).toContain('SPARQL query')
   })

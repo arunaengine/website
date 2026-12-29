@@ -698,6 +698,17 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   watch([q, signedInEpoch, () => currentUser.value?.id], ([term]) => void runPeopleSearch(term.trim()), { immediate: true })
   const retryPeople = () => void runPeopleSearch(q.value.trim())
 
+  /** Reads again what the page shows: the list, or every part of a search. */
+  function refreshShown() {
+    if (!searchActive.value) return retryBrowse()
+    retrySearch()
+    retryObjectSearch()
+    void runBucketSearch(q.value.trim())
+    retryPeople()
+  }
+  const refreshBusy = computed(() =>
+    searchActive.value ? searchBusy.value || bucketsSearching.value || peopleSearching.value : browseBusy.value)
+
   function isFavourite(id: string) {
     return favouriteIds.value.includes(id)
   }
@@ -812,6 +823,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     peopleSearching,
     peopleError,
     retryPeople,
+    refreshShown,
+    refreshBusy,
   }
 }
 

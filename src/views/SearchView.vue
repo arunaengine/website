@@ -45,7 +45,7 @@ const {
   favError,
   searchActive,
   searchBusy,
-  browseBusy,
+  refreshBusy,
   browseSummary,
   favouritesOnly,
   pageCount,
@@ -97,7 +97,7 @@ function askAi() {
         </template>
       </template>
       <template #actions>
-        <RefreshButton v-if="!expertMode" :busy="browseBusy" @click="state.retryBrowse" />
+        <RefreshButton v-if="!expertMode" :busy="refreshBusy" @click="state.refreshShown" />
         <!-- An import registers a NEW document, so it lives here rather than on a dataset. -->
         <Button v-if="currentUser && jobsEnabled && writable.length && !expertMode" variant="outline" size="sm" class="max-sm:hidden" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
           <Import class="h-4 w-4" /> Import
