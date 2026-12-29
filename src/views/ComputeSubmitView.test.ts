@@ -879,6 +879,36 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('opens a saved run with the script and inputs of the nodes they were picked on', async () => {
+    s3.getObjectText.mockClear()
+    s3.getObjectText.mockResolvedValue('print("far")\n')
+    const first = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+    await click(button(first.root, 'Pick far script'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    form.addInputEntry({ kind: 'file', url: 's3://lab/reads.fq', path: '/work/in/reads.fq', name: 'reads.fq', nodeId: 'node-c' })
+    form.addInputEntry({ kind: 'folder', bucket: 'lab', prefix: 'refs/', name: 'refs', basePath: '/work/in/refs/', files: [], directory: true, nodeId: 'node-c' })
+    await flush()
+    const save = element(first.root, (node) => 'blocked' in node.props && 'task' in node.props)
+    expect(save.props.blocked).toBeNull()
+    const nodes = Object.fromEntries(save.props.nodes as Map<string, string>)
+    expect(nodes).toEqual({ 's3://tools/count.py': 'node-b', 's3://lab/reads.fq': 'node-c', 's3://lab/refs/': 'node-c' })
+    useSavedRuns().save({ id: 'far', name: 'Far', savedAt: '2026-10-28T10:00:00Z', task: save.props.task as Tes.TesTask, nodes, ask: { inputs: [], results: false } })
+    first.app.unmount()
+
+    s3.getObjectText.mockClear()
+    const again = await mount(ComputeSubmitView, '/app/compute/new?saved=far')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b', undefined, { nodeId: 'node-b', groupId: 'group-id', accessKeyId: 'k-b' })
+    expect(form.selectedScript.value).toMatchObject({ key: 'count.py', nodeId: 'node-b' })
+    expect(form.inputs.value.map((entry) => entry.nodeId)).toEqual(['node-c', 'node-c'])
+    expect(Object.fromEntries(element(again.root, (node) => 'blocked' in node.props && 'task' in node.props).props.nodes as Map<string, string>)).toEqual(nodes)
+    s3.getObjectText.mockReset().mockResolvedValue('')
+    useSavedRuns().remove('far')
+    again.app.unmount()
+  })
+
   it('asks again for the secret values of a saved run', async () => {
     useSavedRuns().save({
       id: 'r2', name: 'Upload', savedAt: '2026-10-28T10:00:00Z',

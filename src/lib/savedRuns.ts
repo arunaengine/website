@@ -8,6 +8,8 @@ export interface SavedRun {
   name: string
   savedAt: string
   task: TesTask
+  /** The node each `s3://` address of the task was picked on; an address left out names none. */
+  nodes?: Record<string, string>
   ask: {
     /** Container paths of the inputs chosen again at each start. */
     inputs: string[]
@@ -76,6 +78,7 @@ function isTask(value: unknown): boolean {
 
 function isSavedRun(value: unknown): value is SavedRun {
   if (!isObject(value) || !isText(value.id) || !isText(value.name) || !isText(value.savedAt) || !isTask(value.task)) return false
+  if (value.nodes !== undefined && !(isObject(value.nodes) && Object.values(value.nodes).every(isText))) return false
   const ask = value.ask
   return isObject(ask) && listOf(ask.inputs, isText) && typeof ask.results === 'boolean'
 }

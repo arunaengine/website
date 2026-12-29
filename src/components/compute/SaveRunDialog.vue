@@ -15,7 +15,7 @@ import { useSavedRuns } from '@/composables/useSavedRuns'
 import { savedTask } from '@/lib/savedRuns'
 import type { TesTask } from '@/lib/tes'
 
-const props = defineProps<{ open: boolean; task: TesTask | null; blocked?: string | null }>()
+const props = defineProps<{ open: boolean; task: TesTask | null; nodes?: ReadonlyMap<string, string>; blocked?: string | null }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; saved: [] }>()
 
 const saved = useSavedRuns()
@@ -44,6 +44,7 @@ function save() {
     name: name.value.trim(),
     savedAt: new Date().toISOString(),
     task: savedTask(props.task),
+    ...(props.nodes?.size ? { nodes: Object.fromEntries(props.nodes) } : {}),
     ask: { inputs: asked.value, results: results.value },
   })
   if (!kept) return

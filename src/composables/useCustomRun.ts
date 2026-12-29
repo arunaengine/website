@@ -1360,7 +1360,7 @@ function createStore(deps: CustomRunDeps) {
     }
     rerunLoading.value = true
     try {
-      const notes = await fillFrom(run.task)
+      const notes = await fillFrom(run.task, run.nodes)
       inputs.value = inputs.value.filter((entry) => !run.ask.inputs.some((path) => atOrBelow(entry, path)))
       resultsChosen.value = !run.ask.results
       savedStart.value = { run, notes }
@@ -1387,7 +1387,7 @@ function createStore(deps: CustomRunDeps) {
   }
 
   // Fills the form from a run request and answers notes on what could not be restored.
-  async function fillFrom(source: TesTask): Promise<string[]> {
+  async function fillFrom(source: TesTask, nodes: Record<string, string> = {}): Promise<string[]> {
     const notes: string[] = []
     const match = detectQuickRun(source)
     // The template the run came from: a script runtime, or a custom image.
@@ -1429,8 +1429,9 @@ function createStore(deps: CustomRunDeps) {
     inputs.value = dataRefs.map((input): TesDataRefEntry => {
       const name = input.name || input.path.split('/').filter(Boolean).pop() || 'input'
       const folder = input.type === 'DIRECTORY' ? parseS3Url(input.url ?? '') : null
-      if (folder) return { kind: 'folder', bucket: folder.bucket, prefix: folder.key, name, basePath: `${input.path.replace(/\/$/, '')}/`, files: [], directory: true }
-      return { kind: 'file', url: input.url ?? '', path: input.path, name }
+      const picked = nodes[input.url ?? ''] ? { nodeId: nodes[input.url ?? ''] } : {}
+      if (folder) return { kind: 'folder', bucket: folder.bucket, prefix: folder.key, name, basePath: `${input.path.replace(/\/$/, '')}/`, files: [], directory: true, ...picked }
+      return { kind: 'file', url: input.url ?? '', path: input.path, name, ...picked }
     })
     if (dataRefs.some((input) => input.name?.includes('/'))) {
       notes.push('Folder selections were restored as individual file inputs.')
@@ -1454,14 +1455,14 @@ function createStore(deps: CustomRunDeps) {
     ramGb.value = r?.ram_gb != null ? String(gbToGib(r.ram_gb)) : ''
     diskGb.value = r?.disk_gb != null ? String(gbToGib(r.disk_gb)) : ''
 
-    if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes)
+    if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes, nodes[match.scriptInput.url ?? ''])
     return notes
   }
 
   // Reads a file of an earlier run with a session of its own node, the connected one where none is
   // named, without changing the active session.
-  async function readStored(file: { bucket: string; key: string }, pinned: TesInput | null): Promise<string> {
-    const node = pinned?.source_node_id ?? null
+  async function readStored(file: { bucket: string; key: string }, pinned: TesInput | null, picked?: string): Promise<string> {
+    const node = pinned?.source_node_id ?? picked ?? null
     const reference = node || groupId.value ? await s3.referenceForNode(node, groupId.value) : undefined
     return s3.getObjectText(file.bucket, file.key, node, pinned?.version_id, reference)
   }
@@ -1472,6 +1473,7 @@ function createStore(deps: CustomRunDeps) {
     id: Runtime['id'],
     source: TesTask,
     notes: string[],
+    picked?: string,
   ) {
     // A versioned object ARN names the node and exact version; it is read there and kept as is.
     const pinned = url ? nativeInput({ path: '', url }) : null
@@ -1480,18 +1482,19 @@ function createStore(deps: CustomRunDeps) {
       notes.push('The original script has no s3:// address, so its content could not be restored.')
       return
     }
-    if (!pinned?.source_node_id && groupId.value) await s3.ensureSession(groupId.value).catch(() => {})
-    if (!pinned?.source_node_id && (!s3.hasActiveKey.value || !s3.endpoint.value)) {
+    const named = pinned?.source_node_id ?? picked
+    if (!named && groupId.value) await s3.ensureSession(groupId.value).catch(() => {})
+    if (!named && (!s3.hasActiveKey.value || !s3.endpoint.value)) {
       notes.push('S3 credentials are required to restore the script content; the editor shows the template.')
       return
     }
     try {
-      const content = await readStored(scriptRef, pinned)
+      const content = await readStored(scriptRef, pinned, picked)
       const extracted =
         id === 'python-uv' ? extractInlineDependencies(content) : { script: content, dependencies: [] }
       script.value = extracted.script
       dependencies.value = extracted.dependencies
-      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : { nodeId: null }) }
+      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : { nodeId: named && !deps.isLocalNode(named) ? named : null }) }
       stagingBucket.value = scriptRef.bucket
       for (const dependency of extracted.dependencies) void verifyDependency(dependency)
     } catch (err) {

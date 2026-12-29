@@ -114,6 +114,13 @@ const savedRun = ref(false)
 const saveBlocked = computed(() =>
   (hasScript.value && !reuseSelectedScript.value) || newDependencyConfig.value ? 'Start the run before saving its script from run details.' : null,
 )
+/** The node of each picked input and of a stored script, by address: the address alone names none. */
+const pickedNodes = computed(() => {
+  const nodes = inputNodes(inputs.value)
+  const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
+  const node = script && script.nodeId !== undefined && !script.ref ? script.nodeId ?? localNodeId.value : null
+  return node ? nodes.set(scriptUrl.value, node) : nodes
+})
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 
@@ -329,11 +336,7 @@ async function run() {
     let draft = task.value
     // The form can change while the run is sent, so the chosen nodes are noted with the draft.
     const chosen = new Map(taskBuckets(draft).outputs.map((name) => [name, resultsNode(name)] as const))
-    const sources = inputNodes(inputs.value)
-    // A picked script is read on the node it was listed on, as a picked input is.
-    const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
-    const scriptNode = script && script.nodeId !== undefined ? script.nodeId ?? localNodeId.value : null
-    if (scriptNode) sources.set(scriptUrl.value, scriptNode)
+    const sources = pickedNodes.value
     // The draft names these keys; an edit while the upload runs must not change what is pinned.
     // The staging bucket gets the files through a session of its own node, not the one a picker opened.
     const remote = stagingNode.value
@@ -457,6 +460,6 @@ async function run() {
     <RequestDialog v-model:open="requestOpen" :endpoint="endpoint" :sent-to="sentTo" />
     <TesDataRefDialog v-model:open="inputDialogOpen" mode="input" :mount-default="inputMountDefault" @add="addInputEntry" />
     <ScriptPickerDialog />
-    <SaveRunDialog v-model:open="saveOpen" :task="task" :blocked="saveBlocked" @saved="savedRun = true" />
+    <SaveRunDialog v-model:open="saveOpen" :task="task" :nodes="pickedNodes" :blocked="saveBlocked" @saved="savedRun = true" />
   </div>
 </template>
