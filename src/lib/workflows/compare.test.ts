@@ -124,6 +124,8 @@ describe('the verdict and totals of two runs', () => {
     const differs = compareRuns({ run: run('A'), tasks: [task('1', 'a', { outputs })] }, { run: run('B'), tasks: [task('2', 'a', { outputs: [{ name: 'bam', digest: D2 }] })] })
     expect(differs.reproducibility.verdict).toBe('differs')
     expect(compareRuns({ run: run('A'), tasks: [] }, { run: run('B'), tasks: [] }).reproducibility.verdict).toBe('none')
+    const partial = compareRuns({ run: run('A'), tasks: [task('1', 'a', { outputs }), task('2', 'b', { outputs })] }, { run: run('B'), tasks: [task('3', 'a', { outputs })] })
+    expect(partial.reproducibility).toEqual({ verdict: 'differs', compared: 2, differing: 1, unknown: 0 })
   })
 
   it('adds up time and staged bytes, and keeps a total unknown when one task lacks it', () => {

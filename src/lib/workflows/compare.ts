@@ -222,15 +222,19 @@ export function filterPairs(pairs: readonly TaskPair[], filter: CompareFilter): 
 }
 
 /**
- * Whether the paired tasks made the same outputs: identical only when every compared output has
- * a digest on both sides and they match; one differing digest makes the runs differ.
+ * Whether both runs made the same outputs: identical only when every output has a digest on both
+ * sides and they match; one differing digest, or a task with outputs in one run only, makes them differ.
  */
 export function reproducibility(pairs: readonly TaskPair[]): RunComparison['reproducibility'] {
   let compared = 0
   let differing = 0
   let unknown = 0
   for (const pair of pairs) {
-    if (!pair.first || !pair.second) continue
+    if (!pair.first || !pair.second) {
+      const alone = (pair.first ?? pair.second)?.outputs?.length ?? 0
+      compared += alone
+      differing += alone
+    }
     for (const output of pair.outputs) {
       compared++
       if (output.verdict === 'unknown') unknown++
