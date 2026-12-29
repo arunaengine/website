@@ -341,6 +341,8 @@ describe('a change made while a save runs', () => {
       const studio = scope.run(() => useWorkflowStudio({ workflowId: () => null, automationId: () => id.value, groupId: ref('plant'), node: () => 'n3', copyAutomation: () => (id.value ? null : 'share') }))!
       await flush()
       studio.name.value = 'Copy'
+      // A value asked for at the start is an input in the YAML, though no step uses tools.
+      studio.addInput('reads')
       const slow = later<Automation>()
       api.createAutomation.mockReturnValue(slow.promise)
       const saving = studio.save()

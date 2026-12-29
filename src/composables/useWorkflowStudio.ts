@@ -668,8 +668,10 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   function takeDraft() {
     const draft = readDraft(draftKey.value)
-    // A draft made against another saved version is not laid over this one.
-    if (!draft || draft.savedText !== savedText.value || (draft.savedPlan ?? savedPlan.value) !== savedPlan.value) return
+    // A draft made against another saved version is not laid over this one. Without tools only the
+    // plan is saved, so the text says nothing then.
+    const plain = Boolean(automation.value && !ownId())
+    if (!draft || (!plain && draft.savedText !== savedText.value) || (draft.savedPlan ?? savedPlan.value) !== savedPlan.value) return
     language.value = draft.language
     name.value = draft.name
     description.value = draft.description ?? description.value
