@@ -457,6 +457,18 @@ describe('useUserVault', () => {
     expect(directory[0].public_key).toBe(Crypto.activeKeypair(saved.keys)?.public)
   })
 
+  it('never publishes the key of a vault that was reset in another browser', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    const other = await Crypto.createVault('new horse battery', false, FAST)
+    node.heads = [{ revision: 'R0009', predecessors: [], payload: JSON.stringify(other.payload), updated_at: '' }]
+    // The clock of this browser runs ahead, so its key looks newer than the one of the new vault.
+    directory.unshift({ key_id: 'k-new', public_key: btoa('n'.repeat(32)), has_recovery: false, created_at: '2026-10-01T00:00:00Z' })
+
+    expect(await vault.checkKey()).toBe('mismatch')
+    expect(directory[0].key_id).toBe('k-new')
+  })
+
   it('publishes again after a rotation, and when the directory holds an older own key', async () => {
     const { vault } = await boot()
     await vault.create('correct horse', false)

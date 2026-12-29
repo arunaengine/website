@@ -431,9 +431,15 @@ async function checkOwnKey(run: number, created: boolean) {
       return
     }
     const known = newest && current.keys.some((entry) => entry.public === newest.public_key)
-    if (newest && !known && !created && !(Date.parse(active.created_at) > Date.parse(newest.created_at))) {
-      ownKey.value = 'mismatch'
-      return
+    if (newest && !known) {
+      // Only the vault that the node keeps now may follow the key of a deleted one.
+      const newer = created || Date.parse(active.created_at) > Date.parse(newest.created_at)
+      const kept = newer ? (await readVault(client())).heads : []
+      if (stale()) return
+      if (!kept.some((head) => parseVaultPayload(head.payload).keys.some((entry) => entry.id === active.id))) {
+        ownKey.value = 'mismatch'
+        return
+      }
     }
     await publishUserKey({ key_id: active.id, public_key: active.public, has_recovery: Boolean(current.recovery) }, client())
     if (!stale()) ownKey.value = 'matches'
