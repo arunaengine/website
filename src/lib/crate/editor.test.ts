@@ -580,6 +580,18 @@ describe('live issues', () => {
     expect(issues[0].message).toContain('Genomics recommends')
   })
 
+  it('asks a linked file for what the profile asks of files, as the node does', () => {
+    const profile = expectation({ shapes: { MediaObject: shape('File', [propertyRule({ valueName: 'encodingFormat', obligation: 'MUST' })]) } })
+    const draft = addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv', type: 'File' })
+
+    const asked = (one: Parameters<typeof liveIssues>[0], rules = profile) => liveIssues(one, null, rules).some((issue) => issue.entityId === 's3://bucket/one.csv' && issue.key.startsWith('profile:'))
+    expect(asked(draft)).toBe(true)
+    // The picker names the format as schema.org does, whatever short name the profile gives it.
+    const named = expectation({ shapes: { MediaObject: shape('File', [propertyRule({ valueName: 'mimeType', propertyUri: 'http://schema.org/encodingFormat', obligation: 'MUST' })]) } })
+    expect(asked(draft, named)).toBe(true)
+    expect(asked(addValue(draft, 's3://bucket/one.csv', 'encodingFormat', { kind: 'text', value: 'text/csv' }), named)).toBe(false)
+  })
+
   it('leaves a linked file to its own checks', () => {
     // A profile that describes the root must not ask a folder for the same rows.
     const profile = expectation({ root: shape('Root dataset', [propertyRule({ valueName: 'identifier' })]) })

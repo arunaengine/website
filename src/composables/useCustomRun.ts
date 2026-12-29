@@ -713,6 +713,8 @@ function createStore(deps: CustomRunDeps) {
   const bucketNodes = ref(new Map<string, string | null>())
   // The chosen ones alone: the list can be read again at any time, which must not move a bucket to another node.
   const chosenNodes = new Map<string, string | null>()
+  // Those chosen for the results alone, as the script can use a bucket of the same name elsewhere.
+  const resultsNodes = new Map<string, string | null>()
   const buckets = computed(() => [...bucketNodes.value.keys()])
   const bucketsLoading = ref(false)
   /** The first page is the whole list: the pickers then offer it, otherwise they search the nodes. */
@@ -752,11 +754,21 @@ function createStore(deps: CustomRunDeps) {
     chosenNodes.set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
     bucketNodes.value = new Map([...bucketNodes.value, ...chosenNodes])
   }
+  function rememberResults(choice: { bucket: string; nodeId: string; groupId: string }) {
+    if (choice.groupId === groupId.value) resultsNodes.set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
+  }
+  // Such a choice ends with the last output that uses its bucket.
+  watch(() => outputRows.value.map((row) => row.bucket.trim()), (used) => {
+    for (const name of resultsNodes.keys()) if (!used.includes(name)) resultsNodes.delete(name)
+  })
+  /** The node chosen for a results bucket: null is the connected node, undefined when none was chosen. */
+  const resultsNode = (bucket: string) => (resultsNodes.has(bucket) ? resultsNodes : chosenNodes).get(bucket)
   // A switch to another group keeps no bucket of the group before it: the results bucket is
   // picked again, and each capture into an old bucket moves to it, or has no bucket when none fits.
   watch(groupId, async (group, before) => {
-    const previous = new Set(buckets.value)
+    const previous = new Set([...buckets.value, ...resultsNodes.keys()])
     chosenNodes.clear()
+    resultsNodes.clear()
     await loadBuckets()
     if (!before || group !== groupId.value) return
     const stale = (bucket: string) => Boolean(bucket) && !buckets.value.includes(bucket) && (bucketsLoaded.value || previous.has(bucket))
@@ -1446,6 +1458,14 @@ function createStore(deps: CustomRunDeps) {
     return notes
   }
 
+  // Reads a file of an earlier run with a session of its own node, the connected one where none is
+  // named, without changing the active session.
+  async function readStored(file: { bucket: string; key: string }, pinned: TesInput | null): Promise<string> {
+    const node = pinned?.source_node_id ?? null
+    const reference = node || groupId.value ? await s3.referenceForNode(node, groupId.value) : undefined
+    return s3.getObjectText(file.bucket, file.key, node, pinned?.version_id, reference)
+  }
+
   // Re-fetches the staged script; without S3 access the editor keeps the template.
   async function restoreScript(
     url: string | undefined,
@@ -1466,14 +1486,12 @@ function createStore(deps: CustomRunDeps) {
       return
     }
     try {
-      // A pinned script is read with a session of its own node, without changing the active one.
-      const reference = pinned?.source_node_id ? await s3.referenceForNode(pinned.source_node_id, groupId.value) : undefined
-      const content = await s3.getObjectText(scriptRef.bucket, scriptRef.key, pinned?.source_node_id, pinned?.version_id, reference)
+      const content = await readStored(scriptRef, pinned)
       const extracted =
         id === 'python-uv' ? extractInlineDependencies(content) : { script: content, dependencies: [] }
       script.value = extracted.script
       dependencies.value = extracted.dependencies
-      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : {}) }
+      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : { nodeId: null }) }
       stagingBucket.value = scriptRef.bucket
       for (const dependency of extracted.dependencies) void verifyDependency(dependency)
     } catch (err) {
@@ -1486,8 +1504,7 @@ function createStore(deps: CustomRunDeps) {
     const configRef = config?.url ? parseS3Url(config.url) : null
     if (!configRef) return
     try {
-      const reference = config?.source_node_id ? await s3.referenceForNode(config.source_node_id, groupId.value) : undefined
-      const list = dependenciesFromDenoConfig(await s3.getObjectText(configRef.bucket, configRef.key, config?.source_node_id, config?.version_id, reference))
+      const list = dependenciesFromDenoConfig(await readStored(configRef, config))
       dependencies.value = list
       if (config?.version_id) restoredConfig.value = { url: configInput!.url!, content: dependencyConfig.value }
       for (const dependency of list) void verifyDependency(dependency)
@@ -1611,6 +1628,8 @@ function createStore(deps: CustomRunDeps) {
     bucketsLoaded,
     bucketOptions,
     rememberBucket,
+    rememberResults,
+    resultsNode,
     loadBuckets,
     createBucket,
     creatingBucket,

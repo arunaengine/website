@@ -16,7 +16,7 @@ const emit = defineEmits<{ choose: [bucket: string, prefix: string] }>()
 
 const desktop = isDesktop()
 const synced = useSyncedFolders()
-const { groupId, runTarget } = injectCustomRun()
+const { groupId, runTarget, rememberResults } = injectCustomRun()
 const { isLocalNode } = useRealmNodes()
 onMounted(() => {
   if (desktop) void synced.ensureLoaded()
@@ -27,6 +27,10 @@ const homes = computed<SyncedFolder[]>(() =>
     ? resultFolders(synced.folders.value, groupId.value, isLocalNode)
     : [],
 )
+function choose({ remote }: SyncedFolder) {
+  rememberResults({ bucket: remote.bucket, nodeId: remote.node_id, groupId: groupId.value })
+  emit('choose', remote.bucket, remote.prefix)
+}
 </script>
 
 <template>
@@ -40,7 +44,7 @@ const homes = computed<SyncedFolder[]>(() =>
       variant="outline"
       :disabled="disabled"
       :title="`${folder.remote.bucket}/${folder.remote.prefix}`"
-      @click="emit('choose', folder.remote.bucket, folder.remote.prefix)"
+      @click="choose(folder)"
     >
       {{ folderName(folder.root) }}
     </Button>

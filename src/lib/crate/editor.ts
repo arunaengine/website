@@ -738,6 +738,12 @@ function filled(entity: DraftEntity | undefined, property: string): boolean {
   return Boolean(entity?.properties[property]?.some((value) => value.value.trim())) || keptValues(entity, property).length > 0
 }
 
+/** The keys that can hold the property of a rule: its own name, its address, and the name schema.org has for it. */
+function ruleKeys(rule: ProfilePropertyRule): string[] {
+  const uri = rule.propertyUri.replace(/^https:\/\/schema\.org\//, SCHEMA_ORG)
+  return [rule.valueName, rule.propertyUri, ...(uri.startsWith(SCHEMA_ORG) ? [termNameFromUri(uri)] : [])]
+}
+
 /** The rules a profile puts on one entity type, by how strongly it asks. */
 export interface ProfileShape {
   /** What the profile calls an entity of this type, e.g. "Run action". */
@@ -768,9 +774,9 @@ export function profileShape(
 ): ProfileShape | undefined {
   if (!profile) return undefined
   if (entity.id === rootId(draft)) return profile.root
-  // A file or folder is described where it was picked, not by a root shape.
-  if (parts.has(entity.id)) return undefined
-  return entity.types.map((type) => profile.shapes[typeLabel(type)]).find(Boolean)
+  // A folder is described where it was picked, not by a root shape. A file has the rules of MediaObject.
+  const types = parts.has(entity.id) ? entity.types.filter((type) => typeLabel(type) !== 'Dataset') : entity.types
+  return types.map((type) => profile.shapes[typeLabel(type)] ?? profile.shapes[typeLabel(vocabTypeUri(type))]).find(Boolean)
 }
 
 /** The rule one shape holds for a property, whatever its obligation. */
@@ -818,7 +824,7 @@ function shapeIssues(
     ]
     for (const [rules, severity] of wanted) {
       for (const rule of rules) {
-        if (filled(entity, rule.valueName)) continue
+        if (ruleKeys(rule).some((key) => filled(entity, key))) continue
         // The dataset's own form already names these, unless the profile asks harder.
         if (isRoot
           && ROOT_EXPECTED.some((expected) => expected.property === rule.valueName)

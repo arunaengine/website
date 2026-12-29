@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rulesHintsFor } from './validation'
+import { rulesErrorsFor, rulesHintsFor } from './validation'
 import { draftFromEntityRule } from './serialization'
 import type { ProfileEntityRule } from '@/lib/profiles/types'
 
@@ -68,5 +68,17 @@ describe('unreferenced shape hint', () => {
 
   it('stays quiet for an imported shape', () => {
     expect(hints([dataset(), person()], ['http://schema.org/Person'])).toEqual([])
+  })
+})
+
+describe('required contents', () => {
+  it('asks for a full address where an entry is matched by its @id, which the node checks', () => {
+    const errors = (id: string) => {
+      const root = dataset(['http://schema.org/MediaObject'])
+      Object.assign(root.propertyRules[0]!, { propertyUri: 'http://schema.org/hasPart', valueName: 'hasPart', multipleValues: true, requiredInstances: [{ id }] })
+      return rulesErrorsFor([draftFromEntityRule(root, true)], [root], root).filter((error) => error.includes('needs a full address'))
+    }
+    expect(errors('README.md')).toHaveLength(1)
+    expect(errors('https://example.org/data/README.md')).toEqual([])
   })
 })

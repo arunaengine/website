@@ -41,6 +41,7 @@ const getBucketDistribution = vi.fn()
 const getPartTarget = vi.fn()
 
 interface QueuedUpload {
+  session?: unknown
   id: number
   bucket: string
   key: string
@@ -584,9 +585,11 @@ describe('AddFilesDialog', () => {
     )
     expect(updates).toHaveLength(0)
 
-    items.value = items.value.map((item) => ({ ...item, state: 'done' }))
+    const session = { nodeId: 'node-1', groupId: 'group-1', accessKeyId: 'k-1' }
+    items.value = items.value.map((item) => ({ ...item, state: 'done', session }))
     await vi.waitFor(() => expect(updates).toHaveLength(1))
 
+    expect(headObject).toHaveBeenCalledWith('reads', 'two.json', null, undefined, session)
     expect(Editor.findEntity(updates[0], `https://w3id.org/aruna/data/${BLAKE3}`)).toMatchObject({
       types: ['File'],
       properties: {
@@ -673,11 +676,26 @@ describe('AddFilesDialog', () => {
     await flush()
 
     await click(button(mounted.root, 'Pick files'))
+    await flush()
     expect(getStorageLocation).toHaveBeenCalledWith('d1', { baseUrl: 'https://api.example.test', token: 'token' })
+    // The session of this node is opened too, or the upload would wait for one for ever.
+    expect(referenceForNode).toHaveBeenCalledWith(null, 'group-1')
     expect(enqueue).toHaveBeenCalledWith(
       [{ name: 'two.json', size: 64 }],
       { bucket: 'lab', prefix: 'p/d1/', groupId: 'group-1' },
     )
+    mounted.app.unmount()
+  })
+
+  it('uploads for the group of the dataset, whatever group the data page shows', async () => {
+    getGroup.mockResolvedValue({ dataset_location: { bucket: 'lab', prefix: 'projects/' } })
+    const mounted = await mount([], { groupId: 'group-2' })
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    await click(button(mounted.root, 'Choose lab on node-3'))
+    await click(button(mounted.root, 'Pick files'))
+    await flush()
+    expect(enqueue).toHaveBeenCalledWith([{ name: 'two.json', size: 64 }], expect.objectContaining({ groupId: 'group-2' }))
     mounted.app.unmount()
   })
 

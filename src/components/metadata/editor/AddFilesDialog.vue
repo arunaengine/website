@@ -22,7 +22,7 @@ import { exactBuckets } from '@/composables/useBucketCount'
 import { isHiddenBucket } from '@/lib/workspaces'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { useS3, s3ErrorMessage, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
+import { useS3, s3ErrorMessage, type FolderEntry, type ObjectEntry, type S3SessionReference } from '@/composables/useS3'
 import { UPLOAD_FINISHING_MESSAGE, useUploadQueue } from '@/composables/useUploadQueue'
 import {
   ARUNA_CONTENT_W3ID_PREFIX,
@@ -267,9 +267,9 @@ function exactVersion(bucketName: string, key: string, versionId: string | null,
 
 // A file of a bucket on another node (`nodeId`) keeps that node in its identity. This node cannot
 // read its origin, so it gets none.
-async function filePart(bucketName: string, key: string, name: string, size?: number, lookup = true, nodeId: string | null = null): Promise<FilePart> {
+async function filePart(bucketName: string, key: string, name: string, size?: number, lookup = true, nodeId: string | null = null, session?: S3SessionReference | null): Promise<FilePart> {
   // One version names both the content and the origin, so both describe the same bytes.
-  const versionId = await s3.headObject(bucketName, key, nodeId).then((head) => head.versionId ?? null, () => null)
+  const versionId = await s3.headObject(bucketName, key, nodeId, undefined, session ?? undefined).then((head) => head.versionId ?? null, () => null)
   const identity = await dataEntityIdentity(bucketName, key, identityOptions(versionId, nodeId), versionId)
   if (lookup && nodeId) note('Files of a bucket on another node were added without their origin and datasets.')
   const looked = lookup && !nodeId ? await origins(bucketName, key, versionId) : null
@@ -374,7 +374,7 @@ function chooseDatabase(bucket: string, nodeId: string, groupId: string) {
 }
 
 function uploadGroup(): string | null {
-  return s3.activeContext.value?.groupId ?? props.groupId ?? null
+  return props.groupId ?? s3.activeContext.value?.groupId ?? null
 }
 
 async function upload(files: File[]) {
@@ -383,7 +383,7 @@ async function upload(files: File[]) {
   const groupId = uploadGroup()
   const nodeId = bucketNode.value
   // The queue uploads through the bucket node's own session, opened here when there is none.
-  if (nodeId && groupId) {
+  if (groupId) {
     try {
       await s3.referenceForNode(nodeId, groupId)
     } catch (error) {
@@ -408,13 +408,14 @@ async function upload(files: File[]) {
 // An upload becomes a part only once the object exists on the node.
 watch(uploads, (items) => void track(linkUploads(items)), { deep: true })
 
-async function linkUploads(items: Array<{ id: number; bucket: string; key: string; name: string; size: number; state: string; nodeId?: string | null }>) {
+async function linkUploads(items: Array<{ id: number; bucket: string; key: string; name: string; size: number; state: string; nodeId?: string | null; session?: S3SessionReference | null }>) {
   const ready = items.filter((item) => item.state === 'done' && !linked.value.has(item.id))
   if (!ready.length) return
   const parts: FilePart[] = []
   for (const item of ready) {
     linked.value.add(item.id)
-    parts.push(await filePart(item.bucket, item.key, item.name, item.size, true, item.nodeId ?? null))
+    // Asked with the session of the upload: the page can be browsing another group's buckets.
+    parts.push(await filePart(item.bucket, item.key, item.name, item.size, true, item.nodeId ?? null, item.session))
   }
   apply(parts)
 }

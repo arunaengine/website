@@ -211,6 +211,18 @@ describe('RootForm', () => {
     mounted.app.unmount()
   })
 
+  it('keeps a second name when the first is edited or emptied', async () => {
+    const draft = Editor.newDraft()
+    draft.entities[0]!.properties.name = [{ kind: 'text', value: 'Reads' }, { kind: 'text', value: 'Lesungen' }]
+    const updates: Editor.CrateDraft[] = []
+    const { root } = await mount(updates, draft)
+    const field = element(root, (node) => node.props.id === 'root-name')
+    await typeValue(field, 'Raw reads')
+    await typeValue(field, '')
+
+    expect(updates.map((next) => next.entities[0]!.properties.name!.map((entry) => entry.value))).toEqual([['Raw reads', 'Lesungen'], ['', 'Lesungen']])
+  })
+
   it('shows the day of a date that also states a time', async () => {
     const draft = Editor.newDraft()
     draft.entities[0]!.properties.datePublished = [{ kind: 'date', value: '2026-09-08T13:36:00.000Z' }]

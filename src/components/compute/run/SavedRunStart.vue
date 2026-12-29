@@ -18,7 +18,7 @@ import { atOrBelow, entryPath, inputPlace, parseS3Url, type TesDataRefEntry } fr
 import { isSecretName } from '@/lib/savedRuns'
 import { Container, Database, File as FileIcon, Folder, KeyRound, Laptop, Lock, Package, Pencil, Star, FileInput, FileOutput } from '@lucide/vue'
 
-const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberBucket, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
+const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberResults, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
 
 const run = computed(() => savedStart.value?.run ?? null)
 const image = computed(() => run.value?.task.executors[0]?.image ?? '')
@@ -150,7 +150,7 @@ function chooseHome(bucket: string, folder: string) {
         <template v-if="run.ask.results">
           <ResultsHome @choose="chooseHome" />
           <div class="grid gap-4 sm:grid-cols-2">
-            <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="resultsBucket" label="Results bucket" :group-id="groupId" @choose="rememberBucket" />
+            <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="resultsBucket" label="Results bucket" :group-id="groupId" @choose="rememberResults" />
             <label v-else class="block">
               <span class="text-xs font-medium text-muted-foreground">Bucket</span>
               <Select v-if="bucketOptions.length" v-model="resultsBucket" :options="bucketOptions" placeholder="Choose a bucket" class="mt-1" aria-label="Results bucket" />

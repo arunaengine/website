@@ -477,3 +477,23 @@ describe('type URI normalization', () => {
     expect(normalizeTypeUri('')).toBe('')
   })
 })
+
+describe('a list of allowed URLs', () => {
+  it('comes back as the choice it was, from the rules the portal writes', () => {
+    const urls = ['https://example.org/by/4.0/', 'https://example.org/cc0/1.0/']
+    const root: ProfileEntityRule = { id: 'dataset', label: 'Root dataset', description: '', type: 'http://schema.org/Dataset', className: 'Dataset', propertyRules: [
+      { id: 'license', label: 'License', description: '', kind: 'select-url', propertyUri: 'http://schema.org/license', valueName: 'license', obligation: 'MUST', valueOptions: urls },
+    ] }
+    const result = liftShapes(shapesFromEntityRules({ slug: 'example', name: 'Example' }, [root]))
+
+    expect(ruleFor(entityFor(result, 'http://schema.org/Dataset'), 'license')).toMatchObject({ kind: 'select-url', valueOptions: urls })
+    expect(result.notes).toEqual([])
+  })
+
+  it('stays the choice when the rule also says that a link or a text is allowed', () => {
+    const result = liftShapes([...PREFIXES, `ex:Root a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:license ;
+      sh:or ( [ sh:nodeKind sh:IRI ] [ sh:datatype xsd:string ] ) ; sh:in ( "https://example.org/cc0/1.0/" <https://example.org/cc0/1.0/> ) ] .`].join('\n'))
+
+    expect(ruleFor(entityFor(result, 'http://schema.org/Dataset'), 'license')).toMatchObject({ kind: 'select-url', valueOptions: ['https://example.org/cc0/1.0/'] })
+  })
+})
