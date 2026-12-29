@@ -182,6 +182,16 @@ describe('bucket key access', () => {
     expect(content(root)).toContain('unlock dialog for source 2 managed')
   })
 
+  it('locks an Aruna-managed bucket only for somebody who can unlock it again', async () => {
+    const open = { mode: 'node_managed' as const, generations: [key(1, 'active', OPEN)] }
+    const caller = { holder: true, admin: true, ready_copy: false }
+    const stuck = await render(status({ ...open, caller }))
+    expect(() => button(stuck, 'Lock all keys')).toThrow()
+
+    const root = await render(status({ ...open, caller: { ...caller, ready_copy: true } }))
+    expect(button(root, 'Lock all keys')).toBeDefined()
+  })
+
   it('holds back a second unlock while the last one is unconfirmed', async () => {
     const root = await render(status(), true)
 

@@ -45,8 +45,11 @@ function canExtend(key: BucketKeyGeneration): boolean {
   )
 }
 
+// A locked key of an Aruna-managed bucket opens only with somebody's own copy, or when the node starts.
 const canLock = computed(
-  () => keys.value.list.some((key) => key.unlock.state === 'unlocked') && (caller.value.holder || caller.value.admin),
+  () =>
+    keys.value.list.some((key) => key.unlock.state === 'unlocked') &&
+    (nodeManaged.value ? caller.value.ready_copy : caller.value.holder || caller.value.admin),
 )
 const anyAction = computed(() => canLock.value || keys.value.list.some((key) => canUnlock(key) || canExtend(key)))
 
