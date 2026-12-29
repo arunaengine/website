@@ -21,6 +21,9 @@ vi.mock('@/composables/useAruna', () => ({
   profileReferenceIri: () => undefined,
 }))
 
+// Only the name of the publish folder is taken from the real module.
+vi.mock('@/composables/useS3', () => ({}))
+
 import * as ProfileIri from '@/composables/aruna/profileIri'
 import * as ProfileMode from '@/lib/profiles/mode'
 import * as Api from '@/lib/api'
@@ -29,6 +32,7 @@ import * as Tes from '@/lib/tes'
 import * as Utils from '@/lib/utils'
 import * as ProfileBuilder from '@/components/metadata/profile-builder/useProfileBuilder'
 import * as Blockers from '@/components/metadata/profile-builder/state/blockers'
+import { publishFolder } from '@/composables/useProfilePublish'
 import { DX_PROFILE, RO_CRATE_PROFILE, type ProfileEntityRule } from '@/lib/profiles/types'
 import type { ProfileReferenceWarning } from '@/composables/useProfileReferences'
 import type { MetadataProfile } from '@/data/types'
@@ -247,7 +251,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/composables/useS3': {
     useS3: () => ({ endpoint: computed(() => openEndpoint.value || s3Endpoint.value), connectedEndpoint: s3Endpoint, activateContext, listBuckets }),
   },
-  '@/composables/useProfilePublish': { useProfilePublish: () => ({ publishProfileArtifacts }) },
+  '@/composables/useProfilePublish': { publishFolder, useProfilePublish: () => ({ publishProfileArtifacts }) },
   '@/composables/useProfileReferences': {
     useProfileReferences: (iri: Ref<string | null>) => {
       referenceIri = iri
@@ -457,6 +461,20 @@ describe('ProfileNewView create', () => {
     mounted.app.unmount()
   })
 
+  it('shows the very folder that is written and opened', async () => {
+    const mounted = await mountApp(ProfileNewView)
+    await fillPublic(mounted.root)
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), 'Field data/rules')
+    expect(content(mounted.root)).toContain('Fielddata/rules/')
+    expect(content(mounted.root)).not.toContain('Field data/rules/')
+    await click(button(mounted.root, 'Publish and make folder public'))
+    await flush()
+    expect(publishProfileArtifacts.mock.calls[0]![3]).toEqual({ bucket: 'profiles-group-1', prefix: 'Fielddata/rules' })
+    mounted.app.unmount()
+  })
+
   it('starts with the group only and creates it without a storage session', async () => {
     const mounted = await mountApp(ProfileNewView)
     await fillBasics(mounted.root)
@@ -614,6 +632,20 @@ describe('ProfileNewView edit', () => {
     await click(button(mounted.root, 'Save profile'))
     await flush()
     expect(publishProfileArtifacts.mock.calls[0]!.slice(3)).toEqual([{ bucket: 'shared', prefix: 'profiles/new' }, { bucket: 'shared', prefix: 'profiles/old' }])
+    mounted.app.unmount()
+  })
+
+  it('keeps the folder of a published profile that is saved again', async () => {
+    profiles.value = [{ ...storedProfile, managed: true, artifactUrl: 'https://s3.test/shared/profiles/old/mode.json' }]
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    expect(content(mounted.root)).toContain('profiles/old/')
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    const folder = { bucket: 'shared', prefix: 'profiles/old' }
+    expect(publishProfileArtifacts.mock.calls[0]!.slice(3)).toEqual([folder, folder])
     mounted.app.unmount()
   })
 

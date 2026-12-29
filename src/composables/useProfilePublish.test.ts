@@ -27,7 +27,7 @@ vi.mock('./useAruna', () => ({
   useAruna: () => mocks.aruna,
 }))
 
-import { useProfilePublish } from './useProfilePublish'
+import { publishFolder, useProfilePublish } from './useProfilePublish'
 
 describe('useProfilePublish content identities', () => {
   beforeEach(() => {
@@ -84,6 +84,15 @@ describe('useProfilePublish content identities', () => {
     // The profile that is stored there writes over its own files.
     await publishProfileArtifacts('GROUP-1', 'example', texts, undefined, { bucket: 'profiles-group-1', prefix: 'profiles/example' })
     expect(mocks.s3.putTextObject).toHaveBeenCalledTimes(4)
+  })
+
+  it('writes and opens the folder that the page names', async () => {
+    const { publishProfileArtifacts } = useProfilePublish()
+    await publishProfileArtifacts('GROUP-1', 'example', texts, { bucket: 'shared', prefix: '/Field data//rules*/' })
+    const folder = publishFolder('/Field data//rules*/', 'profiles/example')
+    expect(folder).toBe('Fielddata/rules')
+    expect(mocks.s3.putTextObject.mock.calls.map((call) => call[1])).toContain(`${folder}/profile.html`)
+    expect(mocks.aruna.createGroupRole.mock.calls[0]![1].permissions).toEqual({ [`/realm-id/g/GROUP-1/data/node-id/shared/${folder}/**`]: 'read' })
   })
 
   it('takes no folder for free that could not be read, and goes on after a broken upload', async () => {

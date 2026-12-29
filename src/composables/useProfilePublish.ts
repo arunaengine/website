@@ -19,6 +19,18 @@ export interface PublishDestination {
   prefix?: string
 }
 
+// The folder a typed prefix is written to and opened as: no empty segment, only characters safe
+// in an S3 key, and `fallback` when nothing is left.
+export function publishFolder(raw: string | undefined, fallback: string): string {
+  if (raw === undefined) return fallback
+  const cleaned = raw
+    .split('/')
+    .map((segment) => segment.replace(/[^A-Za-z0-9._-]/g, ''))
+    .filter((segment) => segment.length > 0)
+    .join('/')
+  return cleaned || fallback
+}
+
 // Publishes the profile artifacts of a PUBLIC profile to the group's chosen
 // destination (default: the dedicated `profiles-<group>` bucket under
 // `profiles/<slug>`) and returns the external references for buildProfileCrate:
@@ -52,7 +64,7 @@ export function useProfilePublish() {
     const defaultBucket = `profiles-${groupId.toLowerCase()}`
     const defaultPrefix = `profiles/${slug}`
     const bucket = destination?.bucket?.trim() || defaultBucket
-    const prefix = sanitizePrefix(destination?.prefix, defaultPrefix)
+    const prefix = publishFolder(destination?.prefix, defaultPrefix)
     const folder = `${bucket}/${prefix}`
     if (folder !== `${own?.bucket}/${own?.prefix}` && !claimed.has(folder)) await requireFree(bucket, prefix)
     // The whole-bucket role path is safe only for the dedicated default bucket;
@@ -160,20 +172,6 @@ export function useProfilePublish() {
         `The bucket likely carries an outdated CORS configuration; update the aruna node so portal origins ` +
         `always pass bucket CORS, then publish again.`,
     )
-  }
-
-  // Normalizes a user-supplied key prefix into a safe S3 key path: strips
-  // leading/trailing slashes, collapses empty (doubled) segments, drops any
-  // char outside the S3-safe set, and falls back to `fallback` when nothing
-  // usable survives so a destination prefix is never empty.
-  function sanitizePrefix(raw: string | undefined, fallback: string): string {
-    if (raw === undefined) return fallback
-    const cleaned = raw
-      .split('/')
-      .map((segment) => segment.replace(/[^A-Za-z0-9._-]/g, ''))
-      .filter((segment) => segment.length > 0)
-      .join('/')
-    return cleaned || fallback
   }
 
   // A stable, name-safe suffix for a prefix-scoped public role.

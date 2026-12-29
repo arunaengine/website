@@ -33,7 +33,7 @@ import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useS3 } from '@/composables/useS3'
-import { useProfilePublish } from '@/composables/useProfilePublish'
+import { publishFolder, useProfilePublish } from '@/composables/useProfilePublish'
 import { useProfileReferences } from '@/composables/useProfileReferences'
 import { profileReferenceIri } from '@/composables/aruna/profileIri'
 import type { MetadataProfile } from '@/data/types'
@@ -112,11 +112,10 @@ const destBucketOptions = computed(() => {
   return options
 })
 
-// The bucket and folder the files go to, cleaned the way the publish flow cleans the prefix.
-const cleanPrefix = (prefix: string) => prefix.replace(/\/{2,}/g, '/').replace(/^[/\s]+|[/\s]+$/g, '')
-const destFolder = computed(() => cleanPrefix(destPrefix.value) || cleanPrefix(defaultDestPrefix.value))
+// The folder the files go to, as the publish flow writes and opens it.
+const destFolder = computed(() => publishFolder(destPrefix.value, defaultDestPrefix.value))
 // Only the group's own profiles bucket at its default folder becomes public as a whole.
-const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDestBucket.value && destFolder.value === cleanPrefix(defaultDestPrefix.value))
+const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDestBucket.value && destFolder.value === publishFolder(defaultDestPrefix.value, ''))
 // The last button names what it opens to everyone; saving a profile that is public already opens nothing new.
 const submitLabel = computed(() => {
   if (publishing.value) return 'Publishing…'
@@ -464,12 +463,12 @@ async function submit() {
     // A destination that resolves to today's default is passed as undefined so
     // the default publish path stays byte-identical.
     const chosenBucket = selectedDestBucket.value
-    const chosenPrefix = destPrefix.value.trim()
+    const chosenPrefix = destFolder.value
     const isDefaultDestination =
       chosenBucket === `profiles-${builder.groupId.toLowerCase()}` && chosenPrefix === `profiles/${basics.slug}`
     const destination = isDefaultDestination
       ? undefined
-      : { bucket: chosenBucket, prefix: chosenPrefix || undefined }
+      : { bucket: chosenBucket, prefix: chosenPrefix }
     const stored = edited?.documentId ? await fetchRevisedCrate(edited.documentId) : undefined
     if (generation !== seedGeneration || epoch !== sessionEpoch.value) return
     // Known before the public files are written.

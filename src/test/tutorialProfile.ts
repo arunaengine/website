@@ -235,7 +235,7 @@ const ProfileNewView = compileClientComponent(url('views/ProfileNewView.vue'), {
   '@/composables/useAruna': Aruna,
   '@/composables/useS3': { useS3: () => ({ endpoint: ref(''), hasActiveKey: ref(false), listBuckets: vi.fn() }) },
   '@/composables/useGroupSelection': GroupSelection,
-  '@/composables/useProfilePublish': { useProfilePublish: () => ({ publishProfileArtifacts: vi.fn() }) },
+  '@/composables/useProfilePublish': { publishFolder: (raw: string) => raw, useProfilePublish: () => ({ publishProfileArtifacts: vi.fn() }) },
   '@/composables/useProfileReferences': { useProfileReferences: () => ({ warning: computed(() => null) }) },
   '@/composables/aruna/profileIri': ProfileIri,
   '@/composables/aruna/state': ArunaState,
