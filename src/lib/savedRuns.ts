@@ -46,12 +46,19 @@ export function savedTask(task: TesTask): TesTask {
   return { ...rest, executors }
 }
 
-/** The inputs a start can ask for: the script and its package list open with the run and are changed there. */
-export function askableInputs(task: TesTask): TesInput[] {
-  const script = detectQuickRun(task)?.scriptInput
-  const config = (path: string) => Boolean(script) && task.executors[0]!.command.includes(`--config=${path}`)
-  return (task.inputs ?? []).filter((input) => input.url && input !== script && !config(input.path))
+/** The container paths of the script and its package list, which open with a run and are changed there. */
+function scriptPaths(task: TesTask): string[] {
+  const script = detectQuickRun(task)?.scriptInput.path
+  const configs = task.executors[0]!.command.filter((part) => part.startsWith('--config=')).map((part) => part.slice('--config='.length))
+  return script ? [script, ...configs] : []
 }
+
+/** The inputs a start can ask for: data only. */
+export const askableInputs = (task: TesTask): TesInput[] =>
+  (task.inputs ?? []).filter((input) => input.url && !scriptPaths(task).includes(input.path))
+
+/** The container paths a run asks for at each start; a template saved before could name its script too. */
+export const askedInputs = (run: SavedRun): string[] => run.ask.inputs.filter((path) => !scriptPaths(run.task).includes(path))
 
 const withoutSecrets = (run: SavedRun): SavedRun => ({ ...run, task: savedTask(run.task) })
 
@@ -130,7 +137,7 @@ export function importRuns(text: string, runs: readonly SavedRun[]): SavedRun[] 
 
 /** What a saved run asks for at each start, in words: input names and the results folder. */
 export function askedFor(run: SavedRun): string[] {
-  const names = run.ask.inputs.map((path) => {
+  const names = askedInputs(run).map((path) => {
     const input = run.task.inputs?.find((item) => item.path === path)
     return input?.name || path.split('/').filter(Boolean).pop() || path
   })

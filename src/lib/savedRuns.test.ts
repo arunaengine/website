@@ -56,6 +56,9 @@ describe('saved runs', () => {
 
   it('names what a run asks for and drops what only a finished run has', () => {
     expect(askedFor(run('a'))).toEqual(['genome.fna', 'results folder'])
+    // An older template can ask for its script, which opens with it instead.
+    const task = { ...run('a').task, executors: [{ image: 'uv', command: ['uv', 'run', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/script.py' }] }
+    expect(askedFor({ ...run('a'), task, ask: { inputs: ['/work/script.py'], results: false } })).toEqual([])
     const finished = { ...run('a').task, id: 't1', state: 'COMPLETE' as const, logs: [], creation_time: 'x' }
     expect(Object.keys(savedTask(finished)).sort()).toEqual(['executors', 'inputs', 'name'])
     const keyed = savedTask({ ...finished, tags: { 'aruna-engine.org/idempotency-key': 'k1', project: 'reef' } })
