@@ -330,6 +330,37 @@ describe('a change made while a save runs', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('is there again when a workflow without tools of its own opens after its first save', async () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal('window', { sessionStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) } })
+    try {
+      const scope = effectScope()
+      const id = ref<string | null>(null)
+      api.getAutomation.mockResolvedValue(source)
+      const studio = scope.run(() => useWorkflowStudio({ workflowId: () => null, automationId: () => id.value, groupId: ref('plant'), node: () => 'n3', copyAutomation: () => (id.value ? null : 'share') }))!
+      await flush()
+      studio.name.value = 'Copy'
+      const slow = later<Automation>()
+      api.createAutomation.mockReturnValue(slow.promise)
+      const saving = studio.save()
+      await flush()
+      studio.applyPlan({ ...studio.plan.value, limits: { ...studio.plan.value.limits, cpu_cores: 7 } })
+      const created = { ...source, automation_id: 'new', name: 'Copy', revision: 1, spec: api.createAutomation.mock.calls[0]![0].spec }
+      slow.answer(created)
+      await saving
+      api.getAutomation.mockResolvedValue(created)
+      id.value = 'new'
+      await flush()
+
+      expect(studio.loadState.value).toBe('ready')
+      expect(studio.plan.value.limits.cpu_cores).toBe(7)
+      expect(studio.planDirty.value).toBe(true)
+      scope.stop()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('the first save of YAML with a mistake', () => {

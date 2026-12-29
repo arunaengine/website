@@ -913,7 +913,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     unconfirmed.value = false
     // The name of a new composed workflow is its `name` in the YAML too.
     const wanted = name.value.trim()
-    if (editable.value && !workflowId && wanted && model.value.name !== wanted) {
+    if (editable.value && hasTools.value && !workflowId && wanted && model.value.name !== wanted) {
       model.value = { ...model.value, name: wanted }
       text.value = workflowText(model.value)
     }
