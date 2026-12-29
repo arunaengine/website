@@ -441,7 +441,7 @@ const filesText = computed(() => {
         <div class="min-w-0 space-y-3">
           <FilterChips v-model="filter" :options="chips" aria-label="Filter files" />
 
-          <div v-if="listState === 'loading' && !rows.length" class="space-y-2">
+          <div v-if="listState === 'loading' && !visible.length" class="space-y-2">
             <Skeleton v-for="n in 4" :key="n" class="h-12" />
           </div>
 
