@@ -757,6 +757,10 @@ function createStore(deps: CustomRunDeps) {
   function rememberResults(choice: { bucket: string; nodeId: string; groupId: string }) {
     if (choice.groupId === groupId.value) resultsNodes.set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
   }
+  // Such a choice ends with the last output that uses its bucket.
+  watch(() => outputRows.value.map((row) => row.bucket.trim()), (used) => {
+    for (const name of resultsNodes.keys()) if (!used.includes(name)) resultsNodes.delete(name)
+  })
   /** The node chosen for a results bucket: null is the connected node, undefined when none was chosen. */
   const resultsNode = (bucket: string) => (resultsNodes.has(bucket) ? resultsNodes : chosenNodes).get(bucket)
   // A switch to another group keeps no bucket of the group before it: the results bucket is

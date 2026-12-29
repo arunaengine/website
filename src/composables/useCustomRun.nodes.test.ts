@@ -89,9 +89,19 @@ describe('run buckets', () => {
     expect(store.stagingNode.value).toBe('node-2')
     // The results can go to a bucket of that name on another node, and the script stays where it is.
     expect(store.resultsNode('shared')).toBe('node-2')
+    const output = (bucket: string) => ({ path: '/work/out', bucket, key: 'out', keyTouched: true })
+    store.outputRows.value = [output('demo')]
+    await nextTick()
     store.rememberResults({ bucket: 'shared', nodeId: 'node-1', groupId: 'g1' })
+    store.sendOutputsTo('shared', 'runs/')
+    await nextTick()
     expect(store.resultsNode('shared')).toBeNull()
     expect(store.stagingNode.value).toBe('node-2')
+    // That choice ends with the last output that uses it.
+    store.outputRows.value = []
+    await nextTick()
+    store.outputRows.value = [output('shared')]
+    expect(store.resultsNode('shared')).toBe('node-2')
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))
