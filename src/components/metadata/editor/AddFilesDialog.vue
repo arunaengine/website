@@ -374,7 +374,7 @@ function chooseDatabase(bucket: string, nodeId: string, groupId: string) {
 }
 
 function uploadGroup(): string | null {
-  return s3.activeContext.value?.groupId ?? props.groupId ?? null
+  return props.groupId ?? s3.activeContext.value?.groupId ?? null
 }
 
 async function upload(files: File[]) {
@@ -383,7 +383,7 @@ async function upload(files: File[]) {
   const groupId = uploadGroup()
   const nodeId = bucketNode.value
   // The queue uploads through the bucket node's own session, opened here when there is none.
-  if (nodeId && groupId) {
+  if (groupId) {
     try {
       await s3.referenceForNode(nodeId, groupId)
     } catch (error) {

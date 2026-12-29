@@ -673,11 +673,26 @@ describe('AddFilesDialog', () => {
     await flush()
 
     await click(button(mounted.root, 'Pick files'))
+    await flush()
     expect(getStorageLocation).toHaveBeenCalledWith('d1', { baseUrl: 'https://api.example.test', token: 'token' })
+    // The session of this node is opened too, or the upload would wait for one for ever.
+    expect(referenceForNode).toHaveBeenCalledWith(null, 'group-1')
     expect(enqueue).toHaveBeenCalledWith(
       [{ name: 'two.json', size: 64 }],
       { bucket: 'lab', prefix: 'p/d1/', groupId: 'group-1' },
     )
+    mounted.app.unmount()
+  })
+
+  it('uploads for the group of the dataset, whatever group the data page shows', async () => {
+    getGroup.mockResolvedValue({ dataset_location: { bucket: 'lab', prefix: 'projects/' } })
+    const mounted = await mount([], { groupId: 'group-2' })
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    await click(button(mounted.root, 'Choose lab on node-3'))
+    await click(button(mounted.root, 'Pick files'))
+    await flush()
+    expect(enqueue).toHaveBeenCalledWith([{ name: 'two.json', size: 64 }], expect.objectContaining({ groupId: 'group-2' }))
     mounted.app.unmount()
   })
 
