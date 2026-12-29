@@ -197,8 +197,7 @@ async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: s
 }
 
 /** The nodes that may take the results: the chosen one with the copies of its bucket, or all where none was chosen. */
-function resultNodes(name: string, found: { nodes: string[]; ranges: DistributedBucket[] }): string[] {
-  const choice = resultsNode(name)
+function resultNodes(choice: string | null | undefined, found: { nodes: string[]; ranges: DistributedBucket[] }): string[] {
   if (choice === undefined) return found.nodes
   const chosen = choice ?? localNodeId.value
   const copies = found.ranges.map((set) => set.members.map((member) => member.nodeId)).find((nodes) => nodes.includes(chosen ?? ''))
@@ -260,21 +259,24 @@ function pinUploads(draft: TesTask, target: UploadTarget, uploads: Array<{ key: 
   return { ...draft, inputs: (draft.inputs ?? []).map((input) => (input.url && pinned.has(input.url) ? { ...input, url: pinned.get(input.url) } : input)) }
 }
 
-/** The run as the receiving node reads it, and that node's API; undefined keeps the connected node. */
-async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): Promise<{ draft: TesTask; base: string | undefined }> {
+/**
+ * The run as the receiving node reads it, and that node's API; undefined keeps the connected node.
+ * `chosen` names the node of each results bucket as `resultsNode` did when the run was drafted.
+ */
+async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>, chosen: ReadonlyMap<string, string | null | undefined>): Promise<{ draft: TesTask; base: string | undefined }> {
   const { inputs, outputs } = taskBuckets(draft)
   const names = [...new Set([...inputs, ...outputs])]
   // Results are written to a bucket of the run's own group.
   const group = draft.tags?.[TES_GROUP_TAG]
   const found = new Map(await Promise.all(names.map(async (name) =>
     [name, await bucketHolders(name, outputs.includes(name) ? group : undefined)] as const)))
-  const holders = new Map([...found].map(([name, entry]) => [name, outputs.includes(name) ? resultNodes(name, entry) : entry.nodes] as const))
+  const holders = new Map([...found].map(([name, entry]) => [name, outputs.includes(name) ? resultNodes(chosen.get(name), entry) : entry.nodes] as const))
   // A node that did not answer may hold what is missing, so the lookup is unknown, not empty.
   const unavailable = (name: string) =>
     new Error(`The bucket lookup did not reach every node, so the node holding ${name} is unknown. The run was not started; try again.`)
   const missing = names.find((name) => !holders.get(name)?.length)
   if (missing && !found.get(missing)!.partial && found.get(missing)!.nodes.length) {
-    throw new Error(`${displayName(resultsNode(missing) ?? localNodeId.value ?? '')} no longer holds bucket ${missing}, so the run was not started.`)
+    throw new Error(`${displayName(chosen.get(missing) ?? localNodeId.value ?? '')} no longer holds bucket ${missing}, so the run was not started.`)
   }
   if (missing) throw found.get(missing)!.partial ? unavailable(missing) : new Error(`No node holds bucket ${missing}, so the run was not started.`)
   const route = runRoute(draft, holders, localNodeId.value)
@@ -285,7 +287,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   const receiving = route.node ?? localNodeId.value
   const bucketOf = (input: TesInput) => (input.url?.startsWith('s3://') ? parseS3Url(input.url)?.bucket : undefined)
   // An input that names no node stays one of the connected node where only the results were sent elsewhere.
-  const moved = outputs.some((name) => resultsNode(name) !== undefined)
+  const moved = outputs.some((name) => chosen.get(name) !== undefined)
   const source = (input: TesInput) => sources.get(input.url ?? '')
     ?? (moved && found.get(bucketOf(input) ?? '')?.nodes.includes(localNodeId.value ?? '') ? localNodeId.value ?? undefined : undefined)
   const pinned = (input: TesInput) => {
@@ -325,6 +327,8 @@ async function run() {
   }
   try {
     let draft = task.value
+    // The form can change while the run is sent, so the chosen nodes are noted with the draft.
+    const chosen = new Map(taskBuckets(draft).outputs.map((name) => [name, resultsNode(name)] as const))
     const sources = inputNodes(inputs.value)
     // A picked script is read on the node it was listed on, as a picked input is.
     const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
@@ -373,7 +377,7 @@ async function run() {
       scriptUpload && { key: target.scriptKey, versionId: scriptUpload.versionId },
       dependencyUpload && { key: target.dependencyKey, versionId: dependencyUpload.versionId },
     ])
-    const routed = await routeRun(draft, sources)
+    const routed = await routeRun(draft, sources, chosen)
     fence()
     submission.sent = true
     const created = await createTask(routed.draft, routed.base)

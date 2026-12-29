@@ -637,6 +637,24 @@ describe('run page', () => {
     expect(await start(far, ['node-b'], 'set-1')).toMatchObject({ started: 1, base: undefined })
   })
 
+  it('keeps the node of the results that was chosen when Run was pressed', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+    await fillValidRun(mounted.root)
+    form.rememberResults({ bucket: 'results', nodeId: 'node-b', groupId: 'group-id' })
+    let answer = (_: Awaited<ReturnType<typeof searchBuckets>>) => {}
+    searchBuckets.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    void click(runButton(mounted.root))
+    await flush()
+    form.outputRows.value = form.outputRows.value.map((row) => ({ ...row, bucket: 'other' }))
+    await flush()
+    expect(form.resultsNode('results')).toBeUndefined()
+    answer({ hits: ['node-id', 'node-b'].map((node_id) => ({ bucket: 'results', node_id, group_id: 'group-id' })), nodes_failed: 0, next_cursor: null })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(createTask).toHaveBeenCalledWith(expect.objectContaining({ outputs: [expect.objectContaining({ url: expect.stringContaining('s3://results/') })] }), 'https://node-b.example.org/api/v1')
+    mounted.app.unmount()
+  })
+
   it('reports a repeated search page separately from failed node coverage', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
     await fillValidRun(mounted.root)
