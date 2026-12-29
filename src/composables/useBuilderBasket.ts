@@ -567,8 +567,10 @@ export function useBuilderBasket(ctx: {
         if (!item) continue
         row.progress = item.progress
         row.finishing = item.state === 'uploading' && item.finishing === true
-        if (item.state === 'done') row.state = 'done'
-        else if (item.state === 'error') {
+        if (item.state === 'done') {
+          row.state = 'done'
+          row.error = null
+        } else if (item.state === 'error') {
           row.state = 'error'
           row.error = item.error ?? 'Upload failed.'
         } else if (item.state === 'canceled') {

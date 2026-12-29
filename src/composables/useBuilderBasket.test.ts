@@ -80,6 +80,20 @@ it('starts the queue once for all files of a submit', async () => {
   scope.stop()
 })
 
+it('drops the warning of a late cancel once the file is stored', async () => {
+  const { basket, scope } = mountBasket()
+  basket.addUploads([new File(['x'], 'a.fastq')])
+  await basket.submit()
+  Object.assign(queue.items.value[0]!, { state: 'error', error: 'The file may be stored.' })
+  await nextTick()
+  expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: 'The file may be stored.' })
+
+  Object.assign(queue.items.value[0]!, { state: 'done', error: undefined })
+  await nextTick()
+  expect(basket.rows.value[0]).toMatchObject({ state: 'done', error: null })
+  scope.stop()
+})
+
 describe('retrying an upload row', () => {
   it.each([
     ['paused for its session', { state: 'error', pausedForSession: true, error: 'Upload paused: the session expired.' }],
