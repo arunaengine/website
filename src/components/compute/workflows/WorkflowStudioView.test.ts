@@ -447,6 +447,26 @@ describe('workflow studio', () => {
     expect(text(root)).toContain('Choose a group before saving')
   })
 
+  it('opens the saved workflow without a question when a step was added during its first save', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('bwa_mem', 'cwl'))
+    await flush()
+    let created = (_: { workflow_id: string; version: string }) => {}
+    vi.mocked(Api.createWorkflow).mockReturnValueOnce(new Promise((resolve) => (created = resolve as typeof created)) as never)
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Align', '')
+    await flush()
+    palette.emit?.('add', tool('count', 'snakemake'))
+    await flush()
+    const asked: Array<boolean | undefined> = []
+    router.replace.mockImplementationOnce(() => void asked.push(leaveGuard.current?.({ fullPath: '/app/workflows/w-new/edit' })))
+    created({ workflow_id: 'w-new', version: '1' })
+    await flush()
+
+    expect(asked).toEqual([true])
+    expect(leaveGuard.current?.({ fullPath: '/app/compute' })).toBe(false)
+  })
+
   it('offers no save while the YAML has a mistake, and says why', async () => {
     route.query = { view: 'code' }
     const { root } = await mountStudio()

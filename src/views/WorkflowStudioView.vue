@@ -710,8 +710,8 @@ async function store() {
   saveNote.value = `${SAVED[result.saved]}${result.saved === 'tools' && studio.pinned.value ? ` The workflow keeps starting version ${studio.pinned.value} by itself until you move it.` : ''}${
     found?.lifecycle === 'draft' ? ' Requires group admin approval to start' : waiting === 'change' ? ` Update pending.${pauseText(found!) ? '' : ' Approved version still runs.'}` : ''}`
   const node = found?.host_node ? { node: found.host_node } : {}
-  if (result.workflowId && workflowId() !== result.workflowId) void router.replace({ name: 'workflow-edit', params: { workflowId: result.workflowId }, query: node })
-  else if (!result.workflowId && result.automationId && automationId() !== result.automationId) void router.replace({ name: 'automation-edit', params: { automationId: result.automationId }, query: node })
+  if (result.workflowId && workflowId() !== result.workflowId) void openSaved({ name: 'workflow-edit', params: { workflowId: result.workflowId }, query: node })
+  else if (!result.workflowId && result.automationId && automationId() !== result.automationId) void openSaved({ name: 'automation-edit', params: { automationId: result.automationId }, query: node })
   else if (found?.host_node && query('node') !== found.host_node) void router.replace({ query: { ...route.query, ...node } })
 }
 
@@ -804,6 +804,15 @@ onBeforeRouteLeave((to) => {
   confirmOpen.value = true
   return false
 })
+/** Opens the page of a workflow after its first save; what changed since waits there as its draft. */
+async function openSaved(to: RouteLocationRaw) {
+  leaving = true
+  try {
+    await router.replace(to)
+  } finally {
+    leaving = false
+  }
+}
 function switchNewest() {
   if (!studio.toolsDirty.value) {
     void studio.useNewest()
