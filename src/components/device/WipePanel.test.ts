@@ -103,6 +103,17 @@ describe('WipePanel', () => {
     mounted.app.unmount()
   })
 
+  it('wipes locally when the node of this computer failed and can never name itself', async () => {
+    identity.value = null
+    status.value = { enrolled: true, nodeId: null, state: 'error' }
+    const mounted = await confirmWipe()
+
+    expect(apiRequest).not.toHaveBeenCalled()
+    expect(calls).toEqual(['local'])
+    expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
   it('wipes locally without the realm step when the realm was recreated', async () => {
     identity.value = null
     status.value = {

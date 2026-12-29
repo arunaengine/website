@@ -32,6 +32,8 @@ async function evictRealmDevice(): Promise<void> {
   // A recreated realm never held this device, and the stopped local node cannot name itself.
   if (!status.value.enrolled || status.value.realmMismatch) return
   const nodeId = identity.value?.nodeId ?? status.value.nodeId
+  // A failed node cannot name itself, and without its data gone this computer cannot be set up again.
+  if (!nodeId && status.value.state === 'error') return
   if (!nodeId) throw new Error('The realm could not identify this device. Retry when it is reachable.')
   try {
     await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(nodeId)}`, { method: 'DELETE' }, {
