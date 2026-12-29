@@ -92,7 +92,9 @@ function issuesFor(property: string): LiveIssue[] {
 }
 
 function setText(property: string, value: string, kind: DraftValueKind = 'text') {
-  emit('update', setProperty(props.draft, id.value, property, value.trim() ? [{ kind, value }] : []))
+  // The field shows the first value; others, such as a second title, stay behind it. A dataset has one date.
+  const rest = property === 'datePublished' ? [] : (root.value?.properties[property] ?? []).slice(1)
+  emit('update', setProperty(props.draft, id.value, property, value.trim() || rest.length ? [{ kind, value }, ...rest] : []))
 }
 
 function addKeyword() {
