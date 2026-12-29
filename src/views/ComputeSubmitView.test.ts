@@ -275,7 +275,7 @@ const s3 = {
   putTextObject: vi.fn(async () => ({ versionId: 'v1' })),
   createBucket: vi.fn(async () => undefined),
   canWrite: () => true,
-  nodeIdFor: () => 'node-id',
+  nodeIdFor: (nodeId?: string | null) => nodeId ?? 'node-id',
 }
 
 const sharedUi = {
@@ -1225,14 +1225,12 @@ describe('run page', () => {
     await typeValue(input(mounted.root, 'aria-label', 'Destination key'), 'runs/result.txt')
     await flush()
 
-    s3.ensureSession.mockClear()
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
 
-    expect(s3.putTextObject).toHaveBeenCalled()
-    // The upload may be the first thing on the page that needs a storage session.
-    expect(s3.ensureSession.mock.invocationCallOrder.at(-1)).toBeLessThan(s3.putTextObject.mock.invocationCallOrder[0]!)
+    // The session is one of the connected node, whichever node a picker has opened before.
+    expect(s3.putTextObject).toHaveBeenCalledWith('results', expect.stringMatching(/script\.py$/), expect.any(String), expect.any(String), null, { nodeId: null, groupId: 'group-id', accessKeyId: 'k-b' })
     const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
     const script = submitted.inputs?.find((entry) => entry.path.endsWith('script.py'))
     expect(script?.url).toMatch(/^arn:aruna:realm:node-id:s3\/results\/.+script\.py@v1$/)

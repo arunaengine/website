@@ -315,20 +315,18 @@ async function run() {
     const scriptNode = script && script.nodeId !== undefined ? script.nodeId ?? localNodeId.value : null
     if (scriptNode) sources.set(scriptUrl.value, scriptNode)
     // The draft names these keys; an edit while the upload runs must not change what is pinned.
-    // A staging bucket on another node gets the files through that node's own session.
+    // The staging bucket gets the files through a session of its own node, not the one a picker opened.
     const remote = stagingNode.value
-    const reference = remote ? await s3.referenceForNode(remote, groupId.value) : undefined
-    // Nothing on this page needed a storage session before, so the upload may be the first to ask for one.
     const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(newDependencyConfig.value)
-    if (uploads && !remote) await s3.ensureSession(groupId.value)
+    const reference = remote || uploads ? await s3.referenceForNode(remote, groupId.value) : undefined
     const target: UploadTarget = {
       bucket: stagingBucket.value.trim(),
       scriptKey: normalizedScriptKey.value,
       dependencyKey: dependencyConfigKey.value,
-      nodeId: remote ?? s3.nodeIdFor(),
+      nodeId: s3.nodeIdFor(remote),
     }
     const put = (key: string, text: string, type: string) =>
-      remote ? s3.putTextObject(target.bucket, key, text, type, remote, reference) : s3.putTextObject(target.bucket, key, text, type)
+      s3.putTextObject(target.bucket, key, text, type, remote, reference)
     const [scriptUpload, dependencyUpload] = await Promise.all([
       hasScript.value && !reuseSelectedScript.value
         ? put(target.scriptKey, stagedScript.value, language.value.contentType)
