@@ -147,7 +147,15 @@ export interface SpecContext {
   hasOwn: boolean
   pathOf: PathOf
   /** Scope entries stored before; they stay beside what the steps need. */
-  kept?: Pick<AutomationSpec['scope'], 'metadata' | 'secrets'>
+  kept?: Pick<AutomationSpec['scope'], 'metadata' | 'secrets'> & Partial<Pick<AutomationSpec['scope'], 'read' | 'write'> & Pick<AutomationSpec, 'triggers'>>
+}
+
+/** The bucket a scope path names; empty for the group's own path on a node. */
+const bucketOf = (path: string) => path.split('/')[NODE_PARTS] ?? ''
+/** `pathOf`, or the node of a stored path for a bucket whose node is not known here. */
+const placedBy = (pathOf: PathOf, stored: string[] = []): PathOf => (bucket, prefix) => {
+  const place = bucket && stored.find((path) => bucketOf(path) === bucket)
+  return pathOf(bucket, prefix) ?? (place ? `${place.split('/').slice(0, NODE_PARTS + 1).join('/')}/${prefix}**` : null)
 }
 
 const unique = <T>(items: T[]) => items.filter((item, index) => items.findIndex((other) => sameJson(other, item)) === index)
@@ -174,10 +182,15 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
     if ((next.kind === 'copy' || next.kind === 'dataset') && next.from_stage === OWN) next.from_stage = context.hasOwn ? ownName : ''
     stages.push(next)
   }
-  const read = plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [context.pathOf(trigger.bucket, trigger.prefix ?? '')] : []))
+  const readOf = placedBy(context.pathOf, context.kept?.read)
+  const writeOf = placedBy(context.pathOf, context.kept?.write)
+  // A stored path that no stored trigger explains is what the runs read; only a trigger's own path goes with it.
+  const watched = (context.kept?.triggers ?? []).map((trigger) => (trigger.kind === 'data_uploaded' ? trigger.bucket : ''))
+  const others = (context.kept?.read ?? []).filter((path) => !watched.includes(bucketOf(path)))
+  const read = [...plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [readOf(trigger.bucket, trigger.prefix ?? '')] : [])), ...others]
   const write = stages.flatMap((stage) => {
-    if (stage.kind === 'run') return runPaths(context.pathOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
-    if (stage.kind === 'copy') return [context.pathOf(stage.dest_bucket, templateFolder(stage.dest_template))]
+    if (stage.kind === 'run') return runPaths(writeOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
+    if (stage.kind === 'copy') return [writeOf(stage.dest_bucket, templateFolder(stage.dest_template))]
     return []
   })
   const workflows = stages.flatMap((stage) => (stage.kind === 'run' && stage.workflow_id !== NEW_WORKFLOW && stage.version > 0 ? [{ workflow_id: stage.workflow_id, version: stage.version }] : []))

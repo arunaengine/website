@@ -946,7 +946,7 @@ export function useWorkflowStudio(options: StudioOptions) {
         ownVersion: sendTools ? (pinned.value ?? 0) : sentPlan.own.version ?? pinned.value ?? Number(baseVersion.value ?? 0),
         hasOwn: tools,
         pathOf: options.pathOf?.() ?? (() => null),
-        kept: loaded ? { metadata: loaded.scope.metadata, secrets: loaded.scope.secrets } : undefined,
+        kept: loaded ? { ...loaded.scope, triggers: loaded.triggers } : undefined,
       })
       const identity = { name: wanted, description: description.value.trim() }
       if (!tools) {

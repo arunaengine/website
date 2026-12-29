@@ -114,6 +114,18 @@ describe('the plan of a stored workflow', () => {
     expect(runPaths(pathOf, 'lost', 'out/')).toEqual([null])
   })
 
+  it('keeps the stored rights of a bucket it cannot place and of what the runs read', () => {
+    const plan = blankPlan()
+    Object.assign(plan.own, { output_bucket: 'lost', output_prefix: '' })
+    plan.triggers = [{ kind: 'data_uploaded', bucket: 'lost', prefix: 'raw/' }]
+    const triggers = [...plan.triggers, { kind: 'data_uploaded' as const, bucket: 'old', prefix: '' }]
+    const node = '/realm/g/group/data/other'
+    const kept = { metadata: [], secrets: [], triggers, read: [`${node}/lost/raw/**`, `${node}/genomes/**`, `${node}/old/**`], write: [node, `${node}/lost`, `${node}/lost/**`] }
+    const scope = specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept }).scope!
+    expect(scope.read).toEqual([`${node}/lost/raw/**`, `${node}/genomes/**`])
+    expect(scope.write).toEqual(kept.write)
+  })
+
   it('leaves a bucket it cannot place out of the scope and drops OWN without tools', () => {
     const plan = blankPlan()
     plan.triggers = [{ kind: 'data_uploaded', bucket: 'lost', prefix: 'raw/' }]
