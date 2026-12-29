@@ -12,6 +12,12 @@ import {
 
 // Every graph view draws exactly what this model answers, so the model is
 // what the tests pin down.
+it('draws a web address that a profile asks for as a link', () => {
+  const author = 'https://orcid.org/0000-0002-1825-0097'
+  const draft = Editor.addValue(Editor.newDraft(), './', 'author', { kind: 'url', value: author, link: true })
+  expect(crateGraph(draft).edges).toEqual([expect.objectContaining({ source: './', target: author })])
+})
+
 function seeded(): Editor.CrateDraft {
   const named = Editor.updateValue(Editor.newDraft(), './', 'name', 0, 'Example dataset')
   const person = Editor.addEntity(named, { type: 'Person', name: 'Ada Lovelace' })

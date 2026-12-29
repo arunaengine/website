@@ -8,6 +8,7 @@ import { isAbsoluteUri } from '@/lib/profiles/uri'
 import {
   displayName,
   fromRoCrate,
+  pointsAway,
   propertyTerm,
   rootId,
   typeLabel,
@@ -127,8 +128,8 @@ export function crateGraph(source: unknown, vocab: VocabIndex | null = null): Cr
   for (const entity of draft.entities) {
     for (const [property, list] of Object.entries(entity.properties)) {
       for (const [index, value] of list.entries()) {
-        if (value.kind !== 'reference' || !value.value.trim()) continue
-        const target = value.value
+        const target = value.link ? value.value.trim() : value.value
+        if (!pointsAway(value) || !target.trim()) continue
         if (!known.has(target)) {
           known.add(target)
           nodes.push({

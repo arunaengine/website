@@ -13,6 +13,7 @@ import { datatypeKind, type VocabIndex, type VocabTerm } from '@/lib/profiles/vo
 import { primaryEntityInput } from '@/lib/profiles/sources'
 import { validateRequiredInstances } from '@/lib/profiles/validate'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
+import { isHttpUrl } from '@/lib/utils'
 import { classifyRoCrateSpecIri } from '@/lib/rocrateVersions'
 import { orphanedDataEntities } from './orphans'
 import { contextIri, contextVersion, DEFAULT_CRATE_VERSION, normalizeContext, specIri } from './version'
@@ -423,8 +424,13 @@ function dedupeReferences(list: DraftValue[]): DraftValue[] {
   })
 }
 
+/** Whether a value is written as a reference: one by kind, or a web address asked for as a link. */
+export function pointsAway(value: DraftValue): boolean {
+  return value.kind === 'reference' || Boolean(value.link && isHttpUrl(value.value))
+}
+
 function jsonFrom(value: DraftValue): unknown {
-  if (value.kind === 'reference' || (value.link && textKind(value.value) === 'url')) return { '@id': value.value }
+  if (pointsAway(value)) return { '@id': value.link ? value.value.trim() : value.value }
   if (value.kind === 'boolean') return value.value === 'true'
   if (value.kind === 'number') {
     const parsed = Number(value.value)

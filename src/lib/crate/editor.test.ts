@@ -507,6 +507,15 @@ describe('live issues', () => {
     expect(rootOf(alignValueKinds(read, null, null))).toEqual(rootOf(draft))
   })
 
+  it('writes only a whole web address as a link, without the spaces around it', () => {
+    const written = (value: string) => {
+      const draft = addValue(newDraft(), './', 'author', { kind: 'url', value, link: true })
+      return (toRoCrate(draft)['@graph'] as Array<Record<string, unknown>>).find((node) => node['@id'] === './')?.author
+    }
+    expect(written(' https://orcid.org/0000-0002-1825-0097 ')).toEqual({ '@id': 'https://orcid.org/0000-0002-1825-0097' })
+    expect(written('https://')).toBe('https://')
+  })
+
   it('leaves an outside identifier that is no web address as it is stored', () => {
     const author = propertyRule({ valueName: 'author', kind: 'entity', entitySources: ['existing-external'] })
     const draft = setProperty(seeded(), './', 'author', [{ kind: 'reference', value: 'urn:uuid:1' }])
