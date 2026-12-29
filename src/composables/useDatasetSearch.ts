@@ -346,6 +346,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     if (!ids.length) {
       favouriteDocs.value = []
       favouriteFailed.value = 0
+      favouritesLoading.value = false
       return
     }
     favouritesLoading.value = true
@@ -394,6 +395,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       ++favouriteSeq
       favouriteDocs.value = []
       favouriteFailed.value = 0
+      favouritesLoading.value = false
       return
     }
     void loadFavourites()

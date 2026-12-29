@@ -192,3 +192,70 @@ describe('the dataset pages of the search page', () => {
     vi.doUnmock('vue-router')
   })
 })
+
+describe('the list and its refresh', () => {
+  async function open(options: { searching: boolean; favourites?: string[] }) {
+    vi.resetModules()
+    const { ref, effectScope } = await import('vue')
+    const empty = () => ref([])
+    const currentUser = ref({ id: 'u1', favouriteMetadataIds: options.favourites ?? [] })
+    const calls = {
+      people: vi.fn(async () => []), buckets: vi.fn(async () => ({ hits: [], nodes_queried: 1, nodes_failed: 0, next_cursor: null })),
+      item: vi.fn(() => new Promise(() => {})), list: vi.fn(async () => {}), search: vi.fn(), files: vi.fn(),
+    }
+    const pending = ref(false)
+    vi.stubGlobal('window', { scrollTo: vi.fn() })
+    vi.doMock('@vueuse/core', () => ({ useDebounceFn: (fn: unknown) => fn }))
+    vi.doMock('vue-router', () => ({ useRoute: () => ({ query: options.searching ? { q: 'bakta' } : {} }), useRouter: () => ({ replace: vi.fn(async () => {}) }) }))
+    vi.doMock('@/composables/useAruna', () => ({
+      profileReferenceIri: () => null,
+      useAruna: () => ({
+        metadata: empty(), profiles: empty(), currentUser, toggleFavourite: vi.fn(), myGroups: empty(), discoverableGroups: empty(),
+        searchAllUsers: calls.people, searchBuckets: calls.buckets, getMetadataItem: calls.item, toMetadataDoc: vi.fn(),
+      }),
+    }))
+    vi.doMock('@/composables/useMetadataSearch', () => ({
+      useMetadataSearch: () => ({
+        active: ref(options.searching), pending, paging: ref(false), restarting: ref(false), error: ref(null), pageError: ref(null), searched: ref(true),
+        results: empty(), nodesQueried: ref(1), nodesFailed: ref(0), truncated: ref(false), partial: ref(false), capped: ref(false), page: ref(1),
+        pageCount: ref(1), hasNextPage: ref(false), depthCapped: ref(false), cursorEnabled: true, goToPage: vi.fn(), retry: calls.search,
+      }),
+    }))
+    vi.doMock('@/composables/useUnifiedSearch', () => ({
+      coverageComplete: () => true,
+      useUnifiedSearch: () => ({ objects: empty(), objectCursor: ref(null), objectCoverage: ref(null), objectError: ref(null), objectSearched: ref(false), requestMs: ref(0), pending: ref(false), loadingSection: ref(null), loadMore: vi.fn(), retry: calls.files }),
+    }))
+    vi.doMock('@/composables/useSearchSettings', () => ({ useSearchSettings: () => ({ objectSearchMode: ref('names') }) }))
+    vi.doMock('@/composables/useCatalogBrowse', () => ({ useCatalogBrowse: () => ({ key: () => 'p', hasCached: () => false, load: calls.list, page: ref(null), error: ref(null) }) }))
+    const { useDatasetSearch } = await import('./useDatasetSearch')
+    const scope = effectScope()
+    const state = scope.run(() => useDatasetSearch(ref(null)))!
+    await vi.waitFor(() => expect(state.browseBusy.value || state.bucketsSearching.value || state.peopleSearching.value).toBe(false))
+    return { state, calls, currentUser, pending, close: () => { scope.stop(); vi.unstubAllGlobals(); vi.doUnmock('vue-router'); vi.doUnmock('@vueuse/core') } }
+  }
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
+  const favourites = { profile: null, type: [], group: null, favourites: true }
+
+  it('turns its pages after the favorites were switched off while they were read', async () => {
+    const { state, calls, close } = await open({ searching: false, favourites: ['d1'] })
+    state.filterModel.value = favourites
+    await settle()
+    expect(calls.item).toHaveBeenCalledWith('d1')
+    expect(state.browseBusy.value).toBe(true)
+    state.filterModel.value = { ...favourites, favourites: false }
+    await settle()
+    state.goToPage(2)
+    expect(state.browsePage.value).toBe(2)
+    close()
+  })
+
+  it('is not busy once the last favorite is gone while they were read', async () => {
+    const { state, currentUser, close } = await open({ searching: false, favourites: ['d1'] })
+    state.filterModel.value = favourites
+    await settle()
+    currentUser.value = { id: 'u1', favouriteMetadataIds: [] }
+    await settle()
+    expect(state.browseBusy.value).toBe(false)
+    close()
+  })
+})
