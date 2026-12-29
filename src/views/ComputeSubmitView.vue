@@ -337,26 +337,23 @@ async function run() {
     // The form can change while the run is sent, so the chosen nodes are noted with the draft.
     const chosen = new Map(taskBuckets(draft).outputs.map((name) => [name, resultsNode(name)] as const))
     const sources = pickedNodes.value
-    // The draft names these keys; an edit while the upload runs must not change what is pinned.
-    // The staging bucket gets the files through a session of its own node, not the one a picker opened.
+    // The draft names these keys; an edit while a session opens or the upload runs must not change what
+    // is stored under them or pinned.
     const remote = stagingNode.value
-    const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(newDependencyConfig.value)
-    const reference = remote || uploads ? await s3.referenceForNode(remote, groupId.value) : undefined
+    const [newScript, scriptType, newConfig] = [hasScript.value && !reuseSelectedScript.value ? stagedScript.value : null, language.value.contentType, newDependencyConfig.value]
     const target: UploadTarget = {
       bucket: stagingBucket.value.trim(),
       scriptKey: normalizedScriptKey.value,
       dependencyKey: dependencyConfigKey.value,
       nodeId: s3.nodeIdFor(remote),
     }
+    // The staging bucket gets the files through a session of its own node, not the one a picker opened.
+    const reference = remote || newScript !== null || newConfig ? await s3.referenceForNode(remote, groupId.value) : undefined
     const put = (key: string, text: string, type: string) =>
       s3.putTextObject(target.bucket, key, text, type, remote, reference)
     const [scriptUpload, dependencyUpload] = await Promise.all([
-      hasScript.value && !reuseSelectedScript.value
-        ? put(target.scriptKey, stagedScript.value, language.value.contentType)
-        : Promise.resolve(null),
-      newDependencyConfig.value
-        ? put(target.dependencyKey, newDependencyConfig.value, 'application/json')
-        : Promise.resolve(null),
+      newScript !== null ? put(target.scriptKey, newScript, scriptType) : Promise.resolve(null),
+      newConfig ? put(target.dependencyKey, newConfig, 'application/json') : Promise.resolve(null),
     ])
     if (runTarget.local.value) {
       const sourceNodeId = target.nodeId

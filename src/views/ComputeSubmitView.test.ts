@@ -1390,6 +1390,31 @@ describe('run page', () => {
     expect(keys[1]).not.toBe(keys[0])
   })
 
+  it('uploads what the form held when Run was pressed', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+    await click(button(mounted.root, 'Add output'))
+    await typeValue(input(mounted.root, 'aria-label', 'Container path to capture'), '/work/out/result.txt')
+    await typeValue(input(mounted.root, 'aria-label', 'Destination key'), 'runs/result.txt')
+    form.script.value = 'print("pressed")\n'
+    await flush()
+    const key = form.scriptKey.value
+    let open = (_: { nodeId: string; groupId: string; accessKeyId: string }) => {}
+    s3.referenceForNode.mockImplementationOnce(() => new Promise((resolve) => (open = resolve)))
+    void click(runButton(mounted.root))
+    await flush()
+    form.script.value = 'print("later")\n'
+    form.setScriptKey('later.py')
+    form.stagingBucket.value = 'later'
+    await flush()
+    open({ nodeId: 'node-id', groupId: 'group-id', accessKeyId: 'k' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect((s3.putTextObject.mock.calls as unknown as unknown[][]).map((call) => call.slice(0, 3))).toEqual([['results', key, 'print("pressed")\n']])
+    expect(createTask).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
+  })
+
   it('opens the script of an older run and saves an edit of it apart from the old one', async () => {
     const old = '.aruna/scripts/count-reads/script.py'
     s3.getObjectText.mockClear()
