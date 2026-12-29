@@ -35,6 +35,7 @@ const NODE_LOOKUP_TRIES = 20
 const NODE_LOOKUP_DELAY_MS = 1_500
 /** Wait before resending a cell the node rate limited, without a Retry-After. */
 const RATE_LIMIT_WAIT_MS = 2_000
+const RUN_INTERRUPTED = 'The run was interrupted, so not every cell may have been sent.'
 /** How often the job of a starting kernel is read, so a failed start shows. */
 const START_CHECK_MS = 5_000
 
@@ -565,15 +566,15 @@ export function createNotebookSession(notebook: NotebookStore) {
     const request = ++runGeneration
     const active = () => documentActive() && request === runGeneration
     for (const [index, cell] of cells.entries()) {
-      if (!active()) return null
+      if (!active()) return RUN_INTERRUPTED
       let cause = await sendCell(cell.id, cell.source)
-      if (!active()) return null
+      if (!active()) return RUN_INTERRUPTED
       if (cause && isRateLimited(cause)) {
         const wait = cause instanceof ApiError ? (cause.retryAfter ?? RATE_LIMIT_WAIT_MS) : RATE_LIMIT_WAIT_MS
         await new Promise((resolve) => setTimeout(resolve, wait))
-        if (!active()) return null
+        if (!active()) return RUN_INTERRUPTED
         cause = await sendCell(cell.id, cell.source)
-        if (!active()) return null
+        if (!active()) return RUN_INTERRUPTED
       }
       if (!cause) continue
       error.value = `The run stopped at cell ${index + 1}: ${errorMessage(cause)}`

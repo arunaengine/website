@@ -141,7 +141,7 @@ describe('createNotebookSession', () => {
     session.getSessionState.mockResolvedValue(state({ job_id: '01OTHER', executor_node_id: 'node-b' }))
     await store.attachSaved()
     finish()
-    await running
+    expect(await running).toContain('interrupted')
     expect(session.runSessionCell).toHaveBeenCalledOnce()
     expect(session.runSessionCell.mock.calls[0][0]).toBe('01JOB')
     expect(store.jobId.value).toBe('01OTHER')
