@@ -15,7 +15,7 @@ import { errorMessage } from '@/lib/utils'
 import { Info, Package, Plus } from '@lucide/vue'
 
 const { searchBuckets, sessionEpoch } = useAruna()
-const { identity } = useDeviceStatus()
+const { identity, state } = useDeviceStatus()
 const { isLocalNode } = useRealmNodes()
 
 const hits = ref<BucketSearchHit[] | null>(null)
@@ -65,6 +65,7 @@ function bucketLink(hit: BucketSearchHit) {
       </Tooltip>
     </div>
     <p v-if="error" class="px-5 py-3 text-xs text-destructive">The buckets here could not be listed: {{ error }}</p>
+    <p v-else-if="!hits && (state === 'stopped' || state === 'error')" class="px-5 py-3 text-xs text-muted-foreground">This computer's node is not running.</p>
     <p v-else-if="!hits" class="px-5 py-3 text-xs text-muted-foreground">Looking for buckets on this computer…</p>
     <ul v-else-if="hits.length" class="divide-y divide-border-subtle">
       <li v-for="hit in hits" :key="`${hit.group_id}/${hit.bucket}`" class="flex items-center gap-3 px-5 py-2.5">
