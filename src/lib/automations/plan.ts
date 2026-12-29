@@ -184,10 +184,18 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   }
   const readOf = placedBy(context.pathOf, context.kept?.read)
   const writeOf = placedBy(context.pathOf, context.kept?.write)
+  const stored = context.kept?.read ?? []
+  const folder = (trigger: AutomationTrigger) => (trigger.kind === 'data_uploaded' ? [`${trigger.bucket}/${trigger.prefix ?? ''}**`] : [])
   // A stored path that no stored trigger explains is what the runs read, so it stays while there is a run.
-  const watched = (context.kept?.triggers ?? []).map((trigger) => (trigger.kind === 'data_uploaded' ? `${trigger.bucket}/${trigger.prefix ?? ''}**` : ''))
-  const others = stages.some((stage) => stage.kind === 'run') ? (context.kept?.read ?? []).filter((path) => !watched.includes(placeOf(path))) : []
-  const read = [...plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [readOf(trigger.bucket, trigger.prefix ?? '')] : [])), ...others]
+  const watched = (context.kept?.triggers ?? []).flatMap(folder)
+  const others = stages.some((stage) => stage.kind === 'run') ? stored.filter((path) => !watched.includes(placeOf(path))) : []
+  const read = [...plan.triggers.flatMap((trigger) => {
+    if (trigger.kind !== 'data_uploaded') return []
+    const path = readOf(trigger.bucket, trigger.prefix ?? '')
+    // The folder can be watched on several nodes; only a node chosen anew replaces them.
+    const same = stored.filter((entry) => folder(trigger).includes(placeOf(entry)))
+    return path !== null && same.includes(path) ? same : [path]
+  }), ...others]
   const write = stages.flatMap((stage) => {
     if (stage.kind === 'run') return runPaths(writeOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
     if (stage.kind === 'copy') return [writeOf(stage.dest_bucket, templateFolder(stage.dest_template))]

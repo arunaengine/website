@@ -128,6 +128,13 @@ describe('the plan of a stored workflow', () => {
     const elsewhere = '/realm/g/group/data/third/lost/ref/**'
     const both = specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept: { ...kept, read: [elsewhere, `${node}/lost/raw/**`] } }).scope!
     expect(both.read).toEqual([`${node}/lost/raw/**`, elsewhere])
+    // So do the whole group and the same folder on two nodes, also when the page knows one of them.
+    const wide = '/realm/g/group/data/**'
+    const twice = ['/realm/g/group/data/node/in/**', `${node}/in/**`]
+    const timed = { ...kept, triggers: [{ kind: 'manual' as const }, { kind: 'data_uploaded' as const, bucket: 'in', prefix: '' }], read: [wide, ...twice] }
+    plan.triggers = timed.triggers
+    expect(specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept: timed }).scope!.read).toEqual([...twice, wide])
+    plan.triggers = [{ kind: 'data_uploaded', bucket: 'lost', prefix: 'raw/' }]
     // Without a run nothing reads them any more.
     expect(specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: false, pathOf, kept }).scope!.read).toEqual([`${node}/lost/raw/**`])
   })
