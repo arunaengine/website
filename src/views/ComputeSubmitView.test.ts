@@ -1311,7 +1311,8 @@ describe('run page', () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?rerun=old')
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
-    expect((s3.getObjectText.mock.calls as unknown as string[][])[0]!.slice(0, 2)).toEqual(['results', old])
+    // Another node can be the open one in a picker, so the script is asked for by its node.
+    expect(s3.getObjectText).toHaveBeenCalledWith('results', old, null, undefined, { nodeId: null, groupId: 'group-id', accessKeyId: 'k-b' })
     const editor = () => element(mounted.root, (node) => node.props.language === 'python' && 'onUpdate:modelValue' in node.props)
     expect(editor().props.modelValue).toBe('print("old")\n')
 
@@ -1323,6 +1324,24 @@ describe('run page', () => {
     const [, key, text] = s3.putTextObject.mock.calls.at(-1) as unknown as [string, string, string]
     expect(text).toBe('print("new")\n')
     expect(key).not.toBe(old)
+    mounted.app.unmount()
+  })
+
+  it('reads the package list of an older Deno run on the node of its script', async () => {
+    const registry = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
+    s3.getObjectText.mockClear()
+    s3.getObjectText.mockResolvedValueOnce('console.log(1)\n').mockResolvedValueOnce('{"imports":{"ms":"npm:ms@2.1.3"}}')
+    getTask.mockResolvedValueOnce({
+      id: 'old', name: 'Deno',
+      executors: [{ image: 'denoland/deno:alpine-2.9.3', command: ['deno', 'run', '-A', '--config=/work/deno.json', '/work/script.ts'] }],
+      inputs: ['script.ts', 'deno.json'].map((file) => ({ name: file, path: `/work/${file}`, url: `s3://results/old/${file}`, type: 'FILE' })),
+    } as never)
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?rerun=old')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    const session = { nodeId: null, groupId: 'group-id', accessKeyId: 'k-b' }
+    expect(s3.getObjectText.mock.calls).toEqual([['results', 'old/script.ts', null, undefined, session], ['results', 'old/deno.json', null, undefined, session]])
+    registry.mockRestore()
     mounted.app.unmount()
   })
 

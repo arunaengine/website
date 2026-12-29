@@ -1446,6 +1446,14 @@ function createStore(deps: CustomRunDeps) {
     return notes
   }
 
+  // Reads a file of an earlier run with a session of its own node, the connected one where none is
+  // named, without changing the active session.
+  async function readStored(file: { bucket: string; key: string }, pinned: TesInput | null): Promise<string> {
+    const node = pinned?.source_node_id ?? null
+    const reference = node || groupId.value ? await s3.referenceForNode(node, groupId.value) : undefined
+    return s3.getObjectText(file.bucket, file.key, node, pinned?.version_id, reference)
+  }
+
   // Re-fetches the staged script; without S3 access the editor keeps the template.
   async function restoreScript(
     url: string | undefined,
@@ -1466,14 +1474,12 @@ function createStore(deps: CustomRunDeps) {
       return
     }
     try {
-      // A pinned script is read with a session of its own node, without changing the active one.
-      const reference = pinned?.source_node_id ? await s3.referenceForNode(pinned.source_node_id, groupId.value) : undefined
-      const content = await s3.getObjectText(scriptRef.bucket, scriptRef.key, pinned?.source_node_id, pinned?.version_id, reference)
+      const content = await readStored(scriptRef, pinned)
       const extracted =
         id === 'python-uv' ? extractInlineDependencies(content) : { script: content, dependencies: [] }
       script.value = extracted.script
       dependencies.value = extracted.dependencies
-      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : {}) }
+      selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : { nodeId: null }) }
       stagingBucket.value = scriptRef.bucket
       for (const dependency of extracted.dependencies) void verifyDependency(dependency)
     } catch (err) {
@@ -1486,8 +1492,7 @@ function createStore(deps: CustomRunDeps) {
     const configRef = config?.url ? parseS3Url(config.url) : null
     if (!configRef) return
     try {
-      const reference = config?.source_node_id ? await s3.referenceForNode(config.source_node_id, groupId.value) : undefined
-      const list = dependenciesFromDenoConfig(await s3.getObjectText(configRef.bucket, configRef.key, config?.source_node_id, config?.version_id, reference))
+      const list = dependenciesFromDenoConfig(await readStored(configRef, config))
       dependencies.value = list
       if (config?.version_id) restoredConfig.value = { url: configInput!.url!, content: dependencyConfig.value }
       for (const dependency of list) void verifyDependency(dependency)
