@@ -67,16 +67,20 @@ export const STEP_WORDS: Record<MakeStep, string> = { dataset: 'Making a Dataset
 // A Dataset is accepted before its repository can be read everywhere (201 is durable, not projected).
 const SOURCE_WAITS = [250, 500, 1000, 2000, 4000]
 
+/** The Dataset that holds the files: the one made here, else the one chosen. */
+const repositoryOf = (made: Made, input: MakeInput) => (input.dataset ? made.dataset : input.create.repository ?? null)
+
 /** Where an unanswered step stands now: read, never sent again. */
 async function settle(made: Made, input: MakeInput, calls: MakeCalls, client: ApiClientOptions): Promise<Made> {
   if (made.unsure === 'dataset' && input.dataset) {
     return { ...made, dataset: await calls.findDataset(input.dataset.group_id, made.datasetPath ?? input.dataset.path), unsure: null }
   }
   if (made.unsure === 'create') {
+    const repository = repositoryOf(made, input)
     let cursor: string | undefined
     do {
       const page = await calls.listApplets({ group_id: input.create.group_id, cursor, limit: 200 }, client)
-      const found = page.items.find((entry) => entry.slug === input.create.slug && entry.name === input.create.name.trim())
+      const found = page.items.find((entry) => entry.slug === input.create.slug && entry.name === input.create.name.trim() && entry.repository === repository)
       if (found) return { ...made, applet: found, unsure: null }
       cursor = page.next_cursor ?? undefined
     } while (cursor)
@@ -149,7 +153,7 @@ export async function makeApplet(
     if (!made.applet) {
       step = 'create'
       keep({ ...made, unsure: 'create' })
-      keep({ ...made, applet: await calls.createApplet({ ...input.create, repository: input.dataset ? made.dataset : input.create.repository ?? null }, client), unsure: null })
+      keep({ ...made, applet: await calls.createApplet({ ...input.create, repository: repositoryOf(made, input) }, client), unsure: null })
     }
     const id = made.applet!.applet_id
     if (!made.commit) {

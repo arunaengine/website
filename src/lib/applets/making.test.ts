@@ -116,6 +116,21 @@ describe('making an applet', () => {
     expect(result.made.applet?.applet_id).toBe(fresh.applet_id)
   })
 
+  it('never takes another applet with the same name and address as its own', async () => {
+    const taken = () => Promise.reject(new ApiError(409, 'the host yield.apps.example.org is taken'))
+    for (const input of [INPUT, { ...INPUT, dataset: DATASET, create: { ...INPUT.create, repository: null } }]) {
+      const api = calls({ listApplets: async () => ({ items: [{ ...fresh, repository: 'other' }], next_cursor: null, total: null }), createApplet: taken })
+      const result = await makeApplet({ ...NOTHING_MADE, dataset: input.dataset ? 'd1' : null, unsure: 'create' }, input, api, {}, () => undefined)
+      expect(result.failed).toMatchObject({ step: 'create', taken: true })
+      expect(result.made.applet).toBeNull()
+      expect(api.commitSource).not.toHaveBeenCalled()
+    }
+    const own = calls({ listApplets: async () => ({ items: [{ ...fresh, repository: 'd1' }], next_cursor: null, total: null }) })
+    const found = await makeApplet({ ...NOTHING_MADE, dataset: 'd1', unsure: 'create' }, { ...INPUT, dataset: DATASET, create: { ...INPUT.create, repository: null } }, own, {}, () => undefined)
+    expect(own.createApplet).not.toHaveBeenCalled()
+    expect(found.made.version).toBe(1)
+  })
+
   it('reads the versions after a release without an answer', async () => {
     const api = calls()
     const result = await makeApplet({ ...NOTHING_MADE, applet: fresh, commit: 'c2', unsure: 'release' }, INPUT, api, {}, () => undefined)
