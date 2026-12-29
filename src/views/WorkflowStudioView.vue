@@ -708,7 +708,7 @@ async function store() {
   const found = studio.automation.value
   const waiting = found ? waitingFor(found) : null
   saveNote.value = `${SAVED[result.saved]}${result.saved === 'tools' && studio.pinned.value ? ` The workflow keeps starting version ${studio.pinned.value} by itself until you move it.` : ''}${
-    found?.lifecycle === 'draft' ? ' Requires group admin approval to start' : waiting === 'change' ? ' Update pending. Approved version still runs.' : ''}`
+    found?.lifecycle === 'draft' ? ' Requires group admin approval to start' : waiting === 'change' ? ` Update pending.${pauseText(found!) ? '' : ' Approved version still runs.'}` : ''}`
   const node = found?.host_node ? { node: found.host_node } : {}
   if (result.workflowId && workflowId() !== result.workflowId) void router.replace({ name: 'workflow-edit', params: { workflowId: result.workflowId }, query: node })
   else if (!result.workflowId && result.automationId && automationId() !== result.automationId) void router.replace({ name: 'automation-edit', params: { automationId: result.automationId }, query: node })
@@ -979,7 +979,7 @@ const runTarget = computed(() => {
         <Notice v-else-if="studio.startsUnread.value" tone="info" data-starts-unread>This workflow starts by itself in its group. You cannot read its triggers, conditions and steps; you see its tools.</Notice>
         <Notice v-else-if="stored && !canWrite" tone="info">You may only read workflows of {{ groupName || 'this group' }}.</Notice>
         <Notice v-else-if="stored && waitingFor(stored)" tone="warning" data-waiting>
-          {{ waitingFor(stored) === 'change' ? 'Pending changes shown. Approved version still runs.' : 'Requires group admin approval to start' }}
+          {{ waitingFor(stored) === 'change' ? `Pending changes shown.${pauseText(stored) ? '' : ' Approved version still runs.'}` : 'Requires group admin approval to start' }}
           <Button variant="outline" size="sm" class="ml-2 h-7" @click="reviewOpen = true">{{ reviewWord }}</Button>
         </Notice>
         <Notice v-else-if="stored?.lifecycle === 'draft'" tone="info">

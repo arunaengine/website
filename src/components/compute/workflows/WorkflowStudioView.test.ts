@@ -893,6 +893,25 @@ describe('what starts a workflow', () => {
     expect(has(admin.root, 'Review')).toBe(true)
   })
 
+  it('never says that the approved version of a paused workflow runs', async () => {
+    featureState.automations = 'on'
+    const waiting = stored({ lifecycle: 'paused', pause_reason: 'owner', pending: { spec: stored().spec, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } })
+    const { root } = await openLinked(waiting)
+    expect(text(root)).toContain('Paused by a person')
+    expect(text(root)).toContain('Pending changes shown.')
+    expect(text(root)).not.toContain('Approved version still runs')
+
+    canvas.emit?.('configure', 'condition-new:weekdays')
+    await flush()
+    forms.ConditionDialog!.emit('apply', { kind: 'weekdays', days: ['mon'], zone: 'UTC' })
+    await flush()
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockResolvedValue({ workflow: { workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', can_write: true }, version: null, automation: { ...waiting, revision: 4 }, identity_synced: true } as never)
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(text(root)).toContain('Saved. Update pending.')
+    expect(text(root)).not.toContain('Approved version still runs')
+  })
+
   it('shows the tools and never an empty outer level when the starts cannot be read', async () => {
     featureState.automations = 'on'
     aruna.userInfo.value = { user: { user_id: 'u4' }, groups: [] }

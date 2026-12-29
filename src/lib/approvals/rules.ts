@@ -10,7 +10,7 @@ import { requestText } from '@/lib/applets/grants'
 import { featureVerb, nodeFeature } from '@/lib/features'
 import { mayApprove as mayApproveVersion, mayReject as mayRejectVersion, type Access as AppletAccess, type Features as AppletFeatures } from '@/lib/applets/rights'
 import { mayApprove, mayReject, stageDecision, type Access, type Features } from '@/lib/automations/rights'
-import { waitingFor } from '@/lib/automations/states'
+import { pauseText, waitingFor } from '@/lib/automations/states'
 import { startedText, triggerSummary } from '@/lib/automations/words'
 import { missingRights } from '@/lib/plugins/rules'
 
@@ -83,7 +83,7 @@ export function workflowRow(automation: Automation, decides: boolean, now: Date)
   const first = (automation.pending?.spec ?? automation.spec).triggers[0]
   const what = waits === 'first_approval'
     ? spaced(['New workflow', first && triggerSummary(first, now)])
-    : spaced(['Changed workflow', 'Approved version still runs'])
+    : spaced(['Changed workflow', pauseText(automation) ?? 'Approved version still runs'])
   const asker = automation.pending?.requested_by
   return { key: `workflow:${automation.automation_id}`, kind: 'workflow', subject: 'workflow', automation, name: automation.name, what, by: asker ? { person: asker } : null, at: automation.pending?.requested_at ?? null, decides }
 }
