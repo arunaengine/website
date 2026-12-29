@@ -6,6 +6,7 @@ import * as Utils from '@/lib/utils'
 import { compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
 const identity = ref<{ nodeId: string; realm: string } | null>({ nodeId: 'device-1', realm: 'r' })
+const state = ref('running')
 const searchBuckets = vi.fn()
 
 const LinkStub = defineComponent({
@@ -23,7 +24,7 @@ const LocalBuckets = compileClientComponent(new URL('./LocalBuckets.vue', import
   '@/components/ui/IconTile.vue': moduleDefault(Plain),
   '@/components/ui/Tooltip.vue': moduleDefault(Plain),
   '@/composables/useAruna': { useAruna: () => ({ searchBuckets, sessionEpoch: ref(0) }) },
-  '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ identity }) },
+  '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ identity, state }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'device-1' }) },
   '@/lib/workspaces': Workspaces,
   '@/lib/utils': Utils,
@@ -33,6 +34,7 @@ const hit = (bucket: string, nodeId: string) => ({ arn: '', bucket, node_id: nod
 
 beforeEach(() => {
   identity.value = { nodeId: 'device-1', realm: 'r' }
+  state.value = 'running'
   searchBuckets.mockReset()
 })
 
@@ -62,6 +64,16 @@ describe('buckets stored on this computer', () => {
     expect(content(mounted.root)).toContain('could not be listed: search is down')
     expect(content(mounted.root)).not.toContain('No bucket is stored here.')
     mounted.app.unmount()
+  })
+
+  it('looks for no buckets while the node is down', async () => {
+    identity.value = null
+    for (state.value of ['error', 'stopped']) {
+      const mounted = await mountApp(LocalBuckets)
+      expect(content(mounted.root)).toContain("This computer's node is not running.")
+      expect(content(mounted.root)).not.toContain('Looking for buckets')
+      mounted.app.unmount()
+    }
   })
 
   it('waits for the node to name itself', async () => {

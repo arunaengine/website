@@ -1,13 +1,16 @@
 // "My runs": runs a person saved to start again, kept only in this browser or desktop app.
 // A saved run is the run request as it was, plus which inputs and whether the results folder
 // are asked again each time. A file export carries them to another computer.
-import { TES_IDEMPOTENCY_TAG, type TesTask } from '@/lib/tes'
+import { detectQuickRun } from '@/lib/quickRuntimes'
+import { TES_IDEMPOTENCY_TAG, type TesInput, type TesTask } from '@/lib/tes'
 
 export interface SavedRun {
   id: string
   name: string
   savedAt: string
   task: TesTask
+  /** The node each input was picked on, by container path, and each result goes to, by `out:` and its path. */
+  nodes?: Record<string, string>
   ask: {
     /** Container paths of the inputs chosen again at each start. */
     inputs: string[]
@@ -43,6 +46,20 @@ export function savedTask(task: TesTask): TesTask {
   return { ...rest, executors }
 }
 
+/** The container paths of the script and its package list, which open with a run and are changed there. */
+function scriptPaths(task: TesTask): string[] {
+  const script = detectQuickRun(task)?.scriptInput.path
+  const configs = (task.executors[0]?.command ?? []).filter((part) => part.startsWith('--config=')).map((part) => part.slice('--config='.length))
+  return script ? [script, ...configs] : []
+}
+
+/** The inputs a start can ask for: data only. */
+export const askableInputs = (task: TesTask): TesInput[] =>
+  (task.inputs ?? []).filter((input) => input.url && !scriptPaths(task).includes(input.path))
+
+/** The container paths a run asks for at each start; a template saved before could name its script too. */
+export const askedInputs = (run: SavedRun): string[] => run.ask.inputs.filter((path) => !scriptPaths(run.task).includes(path))
+
 const withoutSecrets = (run: SavedRun): SavedRun => ({ ...run, task: savedTask(run.task) })
 
 /** The secret-looking variables of a saved run, whose values are asked at each start. */
@@ -76,6 +93,7 @@ function isTask(value: unknown): boolean {
 
 function isSavedRun(value: unknown): value is SavedRun {
   if (!isObject(value) || !isText(value.id) || !isText(value.name) || !isText(value.savedAt) || !isTask(value.task)) return false
+  if (value.nodes !== undefined && !(isObject(value.nodes) && Object.values(value.nodes).every(isText))) return false
   const ask = value.ask
   return isObject(ask) && listOf(ask.inputs, isText) && typeof ask.results === 'boolean'
 }
@@ -119,7 +137,7 @@ export function importRuns(text: string, runs: readonly SavedRun[]): SavedRun[] 
 
 /** What a saved run asks for at each start, in words: input names and the results folder. */
 export function askedFor(run: SavedRun): string[] {
-  const names = run.ask.inputs.map((path) => {
+  const names = askedInputs(run).map((path) => {
     const input = run.task.inputs?.find((item) => item.path === path)
     return input?.name || path.split('/').filter(Boolean).pop() || path
   })

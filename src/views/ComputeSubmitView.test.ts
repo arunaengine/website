@@ -879,6 +879,85 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('opens a saved run with the script and inputs of the nodes they were picked on', async () => {
+    s3.getObjectText.mockClear()
+    s3.getObjectText.mockResolvedValue('print("far")\n')
+    const first = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+    await click(button(first.root, 'Pick far script'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    form.addInputEntry({ kind: 'file', url: 's3://lab/reads.fq', path: '/work/in/reads.fq', name: 'reads.fq', nodeId: 'node-c' })
+    form.addInputEntry({ kind: 'folder', bucket: 'lab', prefix: 'refs/', name: 'refs', basePath: '/work/in/refs/', files: [], directory: true, nodeId: 'node-c' })
+    // The same address on another node is another file.
+    form.addInputEntry({ kind: 'file', url: 's3://lab/reads.fq', path: '/work/in/twin.fq', name: 'twin.fq', nodeId: 'node-b' })
+    // A file that the run changes in place is an input and an output at one path.
+    form.outputRows.value = [{ path: '/work/in/reads.fq', bucket: 'results', key: 'out/reads.fq', keyTouched: true }]
+    form.rememberResults({ bucket: 'results', nodeId: 'node-b', groupId: 'group-id' })
+    await flush()
+    const save = element(first.root, (node) => 'blocked' in node.props && 'task' in node.props)
+    expect(save.props.blocked).toBeNull()
+    const nodes = Object.fromEntries(save.props.nodes as Map<string, string>)
+    expect(nodes).toEqual({ '/work/script.py': 'node-b', '/work/in/reads.fq': 'node-c', '/work/in/refs': 'node-c', '/work/in/twin.fq': 'node-b', 'out:/work/in/reads.fq': 'node-b' })
+    useSavedRuns().save({ id: 'far', name: 'Far', savedAt: '2026-10-28T10:00:00Z', task: save.props.task as Tes.TesTask, nodes, ask: { inputs: [], results: false } })
+    first.app.unmount()
+
+    s3.getObjectText.mockClear()
+    const again = await mount(ComputeSubmitView, '/app/compute/new?saved=far')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b', undefined, { nodeId: 'node-b', groupId: 'group-id', accessKeyId: 'k-b' })
+    expect(form.selectedScript.value).toMatchObject({ key: 'count.py', nodeId: 'node-b' })
+    expect(form.inputs.value.map((entry) => entry.nodeId)).toEqual(['node-c', 'node-c', 'node-b'])
+    expect(form.resultsNode('results')).toBe('node-b')
+    expect(Object.fromEntries(element(again.root, (node) => 'blocked' in node.props && 'task' in node.props).props.nodes as Map<string, string>)).toEqual(nodes)
+    s3.getObjectText.mockReset().mockResolvedValue('')
+    useSavedRuns().remove('far')
+    again.app.unmount()
+  })
+
+  it('asks for no script again, also in a template that was saved to ask for it, and starts nothing while it opens', async () => {
+    useSavedRuns().save({
+      id: 'asks', name: 'Asks', savedAt: '2026-10-28T10:00:00Z',
+      task: { name: 'Asks', executors: [{ image: 'uv', command: ['uv', 'run', '--no-project', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/run.py', type: 'FILE' }, { name: 'reads', path: '/work/in/reads.fq', url: 's3://lab/reads.fq', type: 'FILE' }] },
+      ask: { inputs: ['/work/script.py', '/work/in/reads.fq'], results: false },
+    })
+    let answer = (_: string) => {}
+    s3.getObjectText.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python&saved=asks')
+    await flush()
+    await click(runButton(mounted.root))
+    await flush()
+    expect(createTask).not.toHaveBeenCalled()
+    answer('print("saved")\n')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(form.script.value).toBe('print("saved")\n')
+    expect(form.openInputs.value).toEqual(['/work/in/reads.fq'])
+    expect(form.savedStart.value?.run.ask.inputs).toEqual(['/work/in/reads.fq'])
+    useSavedRuns().remove('asks')
+    mounted.app.unmount()
+  })
+
+  it('starts no saved run whose script could not be read', async () => {
+    s3.getObjectText.mockRejectedValueOnce(new Error('The node is away.'))
+    useSavedRuns().save({
+      id: 'lost', name: 'Lost', savedAt: '2026-10-28T10:00:00Z',
+      task: { name: 'Lost', executors: [{ image: 'uv', command: ['uv', 'run', '--no-project', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/run.py', type: 'FILE' }] },
+      ask: { inputs: [], results: false },
+    })
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?saved=lost')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(form.problems.value.map((problem) => problem.text)).toContain('Edit the template, its script could not be read')
+    await click(runButton(mounted.root))
+    await flush()
+    expect(createTask).not.toHaveBeenCalled()
+    form.editSaved()
+    expect(form.problems.value.map((problem) => problem.text)).not.toContain('Edit the template, its script could not be read')
+    useSavedRuns().remove('lost')
+    mounted.app.unmount()
+  })
+
   it('asks again for the secret values of a saved run', async () => {
     useSavedRuns().save({
       id: 'r2', name: 'Upload', savedAt: '2026-10-28T10:00:00Z',
@@ -1358,6 +1437,31 @@ describe('run page', () => {
     expect(keys).toHaveLength(2)
     expect(keys[0]).toMatch(/^\.aruna\/scripts\/[^/]+\/script\.py$/)
     expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it('uploads what the form held when Run was pressed', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+    await click(button(mounted.root, 'Add output'))
+    await typeValue(input(mounted.root, 'aria-label', 'Container path to capture'), '/work/out/result.txt')
+    await typeValue(input(mounted.root, 'aria-label', 'Destination key'), 'runs/result.txt')
+    form.script.value = 'print("pressed")\n'
+    await flush()
+    const key = form.scriptKey.value
+    let open = (_: { nodeId: string; groupId: string; accessKeyId: string }) => {}
+    s3.referenceForNode.mockImplementationOnce(() => new Promise((resolve) => (open = resolve)))
+    void click(runButton(mounted.root))
+    await flush()
+    form.script.value = 'print("later")\n'
+    form.setScriptKey('later.py')
+    form.stagingBucket.value = 'later'
+    await flush()
+    open({ nodeId: 'node-id', groupId: 'group-id', accessKeyId: 'k' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect((s3.putTextObject.mock.calls as unknown as unknown[][]).map((call) => call.slice(0, 3))).toEqual([['results', key, 'print("pressed")\n']])
+    expect(createTask).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
   })
 
   it('opens the script of an older run and saves an edit of it apart from the old one', async () => {

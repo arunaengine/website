@@ -12,6 +12,8 @@ const Empty = defineComponent(() => () => null)
 const databaseRows = ref<unknown[]>([])
 let extraInputs: unknown[] = []
 let askResults = false
+const groupId = ref('g1')
+const resultsChosen = ref(false)
 let envRows = ref<Array<{ key: string; value: string }>>([])
 const chooseResults = vi.fn()
 const SelectStub = defineComponent({
@@ -37,7 +39,8 @@ function custom() {
     inputs: ref([{ kind: 'folder', bucket: 'bakta-database', prefix: 'db/', name: 'db', basePath: '/work/in/db/', files: [], directory: true }, ...extraInputs]),
     outputRows: ref(askResults ? [{ path: '/work/out/', bucket: 'linked', key: 'runs/results/bakta-annotation/out/' }] : []),
     openInputs: ref([]),
-    resultsChosen: ref(false),
+    resultsChosen,
+    groupId,
     bucketOptions: ref(askResults ? [{ value: 'laptop', label: 'laptop' }] : []),
     bucketsLoaded: ref(true),
     envRows,
@@ -130,6 +133,18 @@ describe('saved run start', () => {
     databaseRows.value = []
   })
 
+  it('names the database of the node an input was picked on', async () => {
+    databaseRows.value = ['node-1', 'node-2'].map((nodeId) => ({
+      bucket: 'refs', places: [{ bucket: 'refs', nodeId }], title: `Database on ${nodeId}`, description: { title: '', version: '1', identifiers: [] }, metadata: { database: true, dataset: 'd1' },
+    }))
+    extraInputs = [{ kind: 'file', url: 's3://refs/k12.fna', path: '/work/in/k12.fna', name: 'k12.fna', nodeId: 'node-2' }]
+    const { root } = await mountApp(component)
+    expect(content(root)).toContain('Database on node-2')
+    expect(content(root)).not.toContain('Database on node-1')
+    extraInputs = []
+    databaseRows.value = []
+  })
+
   it('keeps the saved name of a fixed input and falls back to its file name', async () => {
     extraInputs = [
       { kind: 'file', url: 's3://refs/genome.fa', path: '/work/in/ref/genome.fa', name: 'Reference genome' },
@@ -172,6 +187,21 @@ describe('saved run start', () => {
 
     expect(chooseResults).toHaveBeenLastCalledWith('linked', 'runs/')
     expect(nodes(root).find((node) => node.tag === 'select')!.props.modelValue).toBe('linked')
+    askResults = false
+  })
+
+  it('asks for the results again after a switch to another group', async () => {
+    askResults = true
+    const { root } = await mountApp(component)
+    const select = () => nodes(root).find((node) => node.tag === 'select')!
+    ;(select().props.onChange as (value: string) => void)('laptop')
+    await VueRuntime.nextTick()
+    resultsChosen.value = true
+    groupId.value = 'g2'
+    await VueRuntime.nextTick()
+
+    expect(select().props.modelValue).toBe('')
+    expect(resultsChosen.value).toBe(false)
     askResults = false
   })
 

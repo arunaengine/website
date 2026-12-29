@@ -246,8 +246,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },
   '@/composables/useStudioChoices': {
     copySources: () => [],
-    useStudioChoices: () => ({
-      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), nodeOf: () => resultsNode, picked: () => false, settle: () => {}, host: ref('n1'), hostBuckets: ref(['results']), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+    useStudioChoices: (_group: unknown, node: () => string | null) => ({
+      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), nodeOf: () => resultsNode ?? (node() || 'n1'), picked: () => false, settle: () => {}, host: VueRuntime.computed(() => node() || 'n1'), hostBuckets: ref(['results']), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
     }),
   },
   '@/composables/useWorkflowLifecycle': Lifecycle,
@@ -297,9 +297,9 @@ async function mountStudio() {
 }
 
 // The node that holds the results bucket; runs write on n1, which keeps the workflow.
-let resultsNode = 'n1'
+let resultsNode: string | null = null
 beforeEach(() => {
-  resultsNode = 'n1'
+  resultsNode = null
   aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
   route.params = {}
   route.query = {}
@@ -1142,6 +1142,17 @@ describe('inputs of a step that runs a saved workflow', () => {
     await click(button(root, 'demo / input'))
     await settle()
     expect(problems(root)).not.toContain(gap)
+  })
+
+  it('takes the node that keeps the workflow, also when its address names none', async () => {
+    featureState.automations = 'on'
+    resultsNode = 'n3'
+    const { root } = await openLinked()
+    expect(problems(root).join()).not.toContain('is on another node')
+    resultsNode = 'n1'
+    const other = await openLinked()
+    expect(problems(other.root)).toContain('Its tools: the bucket results is on another node. Choose one here.')
+    resultsNode = null
   })
 
   it('blocks a save while the results go to a node that does not run the workflow', async () => {

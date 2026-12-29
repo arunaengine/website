@@ -79,7 +79,7 @@ const {
   language,
   reuseSelectedScript,
   selectedScript,
-  scriptUrl,
+  scriptPath,
   stagedScript,
   stagingBucket,
   stagingNode,
@@ -114,6 +114,19 @@ const savedRun = ref(false)
 const saveBlocked = computed(() =>
   (hasScript.value && !reuseSelectedScript.value) || newDependencyConfig.value ? 'Start the run before saving its script from run details.' : null,
 )
+/** The nodes of the picked inputs, a stored script and the chosen results buckets, as `SavedRun.nodes` keeps them. */
+function pickedNodes(): Map<string, string> {
+  const nodes = inputNodes(inputs.value)
+  const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
+  const node = script && script.nodeId !== undefined && !script.ref ? script.nodeId ?? localNodeId.value : null
+  if (node) nodes.set(scriptPath.value, node)
+  for (const output of task.value.outputs ?? []) {
+    const chosen = resultsNode(parseS3Url(output.url)?.bucket ?? '')
+    const results = chosen === undefined ? null : chosen ?? localNodeId.value
+    if (results) nodes.set(`out:${output.path}`, results)
+  }
+  return nodes
+}
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 
@@ -288,7 +301,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>, ch
   const bucketOf = (input: TesInput) => (input.url?.startsWith('s3://') ? parseS3Url(input.url)?.bucket : undefined)
   // An input that names no node stays one of the connected node where only the results were sent elsewhere.
   const moved = outputs.some((name) => chosen.get(name) !== undefined)
-  const source = (input: TesInput) => sources.get(input.url ?? '')
+  const source = (input: TesInput) => (bucketOf(input) ? sources.get(input.path) : undefined)
     ?? (moved && found.get(bucketOf(input) ?? '')?.nodes.includes(localNodeId.value ?? '') ? localNodeId.value ?? undefined : undefined)
   const pinned = (input: TesInput) => {
     const bucket = bucketOf(input)
@@ -312,6 +325,8 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>, ch
 }
 
 async function run() {
+  // The form holds another script until an earlier run or a template is open.
+  if (rerunLoading.value) return
   if (problems.value.length) {
     jumpTo(problems.value[0].section, problems.value[0].field)
     return
@@ -329,31 +344,24 @@ async function run() {
     let draft = task.value
     // The form can change while the run is sent, so the chosen nodes are noted with the draft.
     const chosen = new Map(taskBuckets(draft).outputs.map((name) => [name, resultsNode(name)] as const))
-    const sources = inputNodes(inputs.value)
-    // A picked script is read on the node it was listed on, as a picked input is.
-    const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
-    const scriptNode = script && script.nodeId !== undefined ? script.nodeId ?? localNodeId.value : null
-    if (scriptNode) sources.set(scriptUrl.value, scriptNode)
-    // The draft names these keys; an edit while the upload runs must not change what is pinned.
-    // The staging bucket gets the files through a session of its own node, not the one a picker opened.
+    const sources = pickedNodes()
+    // The draft names these keys; an edit while a session opens or the upload runs must not change what
+    // is stored under them or pinned.
     const remote = stagingNode.value
-    const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(newDependencyConfig.value)
-    const reference = remote || uploads ? await s3.referenceForNode(remote, groupId.value) : undefined
+    const [newScript, scriptType, newConfig] = [hasScript.value && !reuseSelectedScript.value ? stagedScript.value : null, language.value.contentType, newDependencyConfig.value]
     const target: UploadTarget = {
       bucket: stagingBucket.value.trim(),
       scriptKey: normalizedScriptKey.value,
       dependencyKey: dependencyConfigKey.value,
       nodeId: s3.nodeIdFor(remote),
     }
+    // The staging bucket gets the files through a session of its own node, not the one a picker opened.
+    const reference = remote || newScript !== null || newConfig ? await s3.referenceForNode(remote, groupId.value) : undefined
     const put = (key: string, text: string, type: string) =>
       s3.putTextObject(target.bucket, key, text, type, remote, reference)
     const [scriptUpload, dependencyUpload] = await Promise.all([
-      hasScript.value && !reuseSelectedScript.value
-        ? put(target.scriptKey, stagedScript.value, language.value.contentType)
-        : Promise.resolve(null),
-      newDependencyConfig.value
-        ? put(target.dependencyKey, newDependencyConfig.value, 'application/json')
-        : Promise.resolve(null),
+      newScript !== null ? put(target.scriptKey, newScript, scriptType) : Promise.resolve(null),
+      newConfig ? put(target.dependencyKey, newConfig, 'application/json') : Promise.resolve(null),
     ])
     if (runTarget.local.value) {
       const sourceNodeId = target.nodeId
@@ -457,6 +465,6 @@ async function run() {
     <RequestDialog v-model:open="requestOpen" :endpoint="endpoint" :sent-to="sentTo" />
     <TesDataRefDialog v-model:open="inputDialogOpen" mode="input" :mount-default="inputMountDefault" @add="addInputEntry" />
     <ScriptPickerDialog />
-    <SaveRunDialog v-model:open="saveOpen" :task="task" :blocked="saveBlocked" @saved="savedRun = true" />
+    <SaveRunDialog v-model:open="saveOpen" :task="task" :nodes="pickedNodes()" :blocked="saveBlocked" @saved="savedRun = true" />
   </div>
 </template>

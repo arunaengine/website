@@ -102,7 +102,8 @@ describe('update required', () => {
 
     expect(html).toContain('Aruna Desktop needs an update')
     expect(html).toContain('Aruna v3 Demo has a newer version than this app.')
-    expect(html).toContain('Your files and your linked folders are safe.')
+    expect(html).toContain('The files in your linked folders stay on this computer.')
+    expect(html).toContain('You may have to link the folders again. Changes that were not sent to Aruna yet can be lost.')
     expect(html).toContain('3.0.0-alpha.131')
     expect(html).toContain('3.0.0-alpha.133')
     expect(html).toContain('Get the latest Aruna Desktop from your Aruna administrator.')
