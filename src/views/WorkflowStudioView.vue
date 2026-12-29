@@ -100,7 +100,8 @@ const query = (key: string) => (typeof route.query[key] === 'string' && route.qu
 const workflowId = () => param('workflowId')
 const automationId = () => param('automationId')
 const groupId = ref('')
-const choices = useStudioChoices(groupId, () => query('node'))
+// The node that keeps the workflow counts once it is known, since not every link here names one.
+const choices = useStudioChoices(groupId, (): string | null => studio.host.value ?? query('node'))
 const outerShown = ref(false)
 const studio = useWorkflowStudio({ outer: outerShown, workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value, picked: (bucket) => choices.picked(bucket) })
 
