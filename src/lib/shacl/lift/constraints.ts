@@ -105,6 +105,8 @@ interface Facets {
   /** The projection's URL form: an IRI or a string, either way a link. */
   urlOr: boolean
   inOptions?: string[]
+  /** Allowed URLs, each as text and as a link, as the portal writes them. */
+  inUrls?: string[]
   patterns: string[]
   minLength?: number
   maxLength?: number
@@ -211,7 +213,7 @@ export function liftRuleGroup(
 
   const { kind, entityTypes, entitySources, enumOptions, pattern } = resolveKind(path, facets, index, scope, notes)
 
-  const targetBesideValue = Boolean(facets.classIri || facets.nodeTargets.length) && Boolean(facets.datatype || facets.inOptions)
+  const targetBesideValue = Boolean(facets.classIri || facets.nodeTargets.length) && Boolean(facets.datatype || facets.inOptions || facets.inUrls)
   if (facets.differ || targetBesideValue || (obligation !== 'MAY' && advised.size > 1)) {
     notes.add('partial', `Several rules for “${ruleLabel || label}”. The form follows one of them.`, ownerName)
   }
@@ -234,6 +236,7 @@ export function liftRuleGroup(
   if (entityTypes) rule.entityTypes = entityTypes
   if (entitySources) rule.entitySources = entitySources
   if (enumOptions) rule.enumOptions = enumOptions
+  if (kind === 'select-url') rule.valueOptions = facets.inUrls
   if (pattern) rule.pattern = pattern
   if (facets.minLength !== undefined) rule.minLength = facets.minLength
   if (facets.maxLength !== undefined) rule.maxLength = facets.maxLength
@@ -307,7 +310,12 @@ function readFacets(
 
   for (const quad of store.getQuads(shape, `${SH}in`, null, null)) {
     const items = listItems(store, quad.object as Quad_Subject)
+    const urls = (items ?? []).filter((item) => item.termType === 'NamedNode').map((item) => item.value)
+    const texts = (items ?? []).filter((item) => item.termType === 'Literal').map((item) => item.value)
     if (!items) notes.add('partial', 'A list of allowed values is malformed and was skipped.', scope)
+    else if (urls.length && items.length === 2 * urls.length && urls.every((url) => texts.includes(url))) {
+      take('inUrls', urls, (options) => JSON.stringify([...(options as string[])].sort()))
+    }
     else if (items.some((item) => item.termType !== 'Literal')) {
       notes.add('partial', 'A list of allowed values contains references rather than plain values; the builder only offers plain values.', scope)
     } else take('inOptions', items.map((item) => item.value), (options) => JSON.stringify([...(options as string[])].sort()))
@@ -407,7 +415,7 @@ function resolveKind(
     !urlCatalog.suggestedEntityTypes?.length
   const referencesEntity = namesTarget || (facets.nodeKindIri && !urlTerm)
 
-  if (referencesEntity && !facets.datatype && !facets.inOptions) {
+  if (referencesEntity && !facets.datatype && !facets.inOptions && !facets.inUrls) {
     kind = 'entity'
     const targets: string[] = []
     const addTarget = (uri: string | undefined) => {
@@ -440,6 +448,8 @@ function resolveKind(
   } else if (facets.urlOr) {
     kind = 'url'
     takePattern(URL_PATTERN)
+  } else if (facets.inUrls) {
+    kind = 'select-url'
   } else if (facets.inOptions) {
     kind = 'enum'
     enumOptions = facets.inOptions
