@@ -142,12 +142,16 @@ describe('the run details', () => {
     mounted.app.unmount()
   })
 
-  it('deletes a run of another node there when it was opened by its link', async () => {
+  it('deletes a run opened by its link on the node that lists it, and says when a node did not answer', async () => {
     getTask.mockResolvedValue(task('COMPLETE'))
-    getJob.mockReset().mockResolvedValue({ job_id: 'J1', kind: 'execution', state: 'succeeded', node_id: 'n2' })
-    deleteJob.mockRejectedValueOnce(new ApiError(404, 'not found'))
+    deleteJob.mockRejectedValueOnce(new ApiError(404, 'not found')).mockRejectedValueOnce(new Error('No connection to n2.'))
     const mounted = await mount()
     await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Confirm delete'))
+    expect(content(mounted.root)).toContain('No connection to n2.')
+    expect(mounted.events).toEqual([])
+
+    deleteJob.mockRejectedValueOnce(new ApiError(404, 'not found'))
     await click(button(mounted.root, 'Confirm delete'))
     expect(deleteJob).toHaveBeenLastCalledWith('J1', 'https://n2.test/api/v1')
     expect(mounted.events).toEqual(['deleted', 'open:false'])
