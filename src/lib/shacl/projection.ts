@@ -1,7 +1,7 @@
 import { CRATE_BASE_IRI } from './crateIri'
 import { effectiveEntitySources } from '../profiles/sources'
 import { stringOptions } from '../profiles/schema'
-import { ARUNA_PROFILE_PREFIX, isDatasetType, normalizeTypeUri, sameSchemaOrgType, termNameFromUri } from '../profiles/uri'
+import { ARUNA_PROFILE_PREFIX, isDatasetType, normalizeTypeUri, termNameFromUri } from '../profiles/uri'
 import type { ProfileBasics, ProfileEntityRule, ProfilePropertyRule } from '../profiles/types'
 
 // SHACL projection of the profile rule model (plan section 7): emits shapes.ttl
@@ -33,7 +33,7 @@ export const DATETIME_PATTERN = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}'
 //   the built-in license become {"@id"}) and the RO-Crate context does not
 //   @id-coerce them, so their RDF form is a STRING LITERAL. Hence
 //   xsd:string + URL_PATTERN (and sh:in over the allowed strings for
-//   select-url), never sh:nodeKind sh:IRI.
+//   select-url). Crates from elsewhere link them, so both also take the IRI.
 // - date / datetime: emitted as plain strings and the context does not type
 //   them, so xsd:date/xsd:dateTime would flag every valid value; instead
 //   xsd:string + DATE_PATTERN / DATETIME_PATTERN (the bespoke formats).
@@ -213,7 +213,7 @@ function valueConstraintLines(rule: ProfilePropertyRule, ns: string, entities: P
       // graph, so class/shape conformance is unprovable; nodeKind IRI only.
       if (!sources.includes('existing-external')) {
         const types = (rule.entityTypes ?? []).map(normalizeTypeUri).filter(Boolean)
-        const branches = types.map((type) => classBranch(type, ns, entities))
+        const branches = types.map(classBranch)
         if (branches.length === 1) lines.push(...branches[0].map((line) => `  ${line}`))
         else if (branches.length > 1) {
           lines.push(`  sh:or ( ${branches.map((branch) => `[ ${branch.join(' ; ')} ]`).join(' ')} )`)
@@ -231,7 +231,8 @@ function valueConstraintLines(rule: ProfilePropertyRule, ns: string, entities: P
       break
     case 'select-url': {
       const options = stringOptions(rule.valueOptions)
-      if (options) lines.push(`  sh:in ( ${options.map(literal).join(' ')} )`)
+      // As with a plain URL, a crate links the chosen one or writes it out.
+      if (options) lines.push(`  sh:in ( ${options.flatMap((url) => [literal(url), iri(url)]).join(' ')} )`)
       else {
         lines.push('  sh:datatype xsd:string')
         derivedPattern = URL_PATTERN
@@ -300,15 +301,11 @@ function valueConstraintLines(rule: ProfilePropertyRule, ns: string, entities: P
   return { lines, extraPattern }
 }
 
-// One sh:or branch (or the flat single-target form) for an entity target type:
-// sh:class always. A class-targeted shape already checks the entity with its own
-// severities, so sh:node is added only for the untargeted root dataset shape.
-function classBranch(type: string, ns: string, entities: ProfileEntityRule[]): string[] {
-  const branch = [`sh:class ${iri(type)}`]
-  const target = entities.find((entity) => sameSchemaOrgType(entity.type, type))
-  const root = entities.find((entity) => isDatasetType(entity.type))
-  if (target && target === root) branch.push(`sh:node ${iri(`${ns}shape-${fragmentSafe(target.className || termNameFromUri(target.type))}`)}`)
-  return branch
+// One sh:or branch (or the flat single-target form) for an entity target type: its class only. The
+// shape of the class checks the entity with its own severities. A link to the root's own shape would
+// make that shape recursive, or keep the node from checking the root with it.
+function classBranch(type: string): string[] {
+  return [`sh:class ${iri(type)}`]
 }
 
 function metaLines(rule: ProfilePropertyRule, order: number): string[] {

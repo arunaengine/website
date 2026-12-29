@@ -70,9 +70,17 @@ describe('SHACL projection entity references', () => {
     expect(turtle).not.toContain('sh:node ')
   })
 
-  it('keeps sh:node for the untargeted root shape', () => {
+  it('names only the class of the root shape too, which would refer to itself otherwise', () => {
     const turtle = shapesFromEntityRules(BASICS, withReference('http://schema.org/Dataset'))
 
-    expect(turtle).toContain('sh:class schema:Dataset ;\n  sh:node <https://w3id.org/aruna/profiles/example#shape-Dataset>')
+    expect(turtle).toContain('sh:class schema:Dataset')
+    expect(turtle).not.toContain('sh:node ')
+  })
+
+  it('takes an allowed URL written out or linked', () => {
+    const root = rule('http://schema.org/Dataset', 'Root dataset', 'Dataset')
+    root.propertyRules.push({ id: 'license', label: 'License', description: '', kind: 'select-url', propertyUri: 'http://schema.org/license', valueName: 'license', obligation: 'MUST', valueOptions: ['https://example.org/by/4.0/'] })
+
+    expect(shapesFromEntityRules(BASICS, [root])).toContain('sh:in ( "https://example.org/by/4.0/" <https://example.org/by/4.0/> )')
   })
 })
