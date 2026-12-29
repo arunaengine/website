@@ -209,6 +209,11 @@ const useNodeOnboardingModule = {
   }),
 }
 const icons = new Proxy({}, { get: () => GenericStub })
+// Picks one script of node-b, whose bucket name another node has as well.
+const ScriptPickerStub = defineComponent(() => {
+  const { onScriptPick } = CustomRun.injectCustomRun()
+  return () => h('button', { onClick: () => onScriptPick({ bucket: 'tools', key: 'count.py', name: 'count.py', nodeId: 'node-b' }) }, 'Pick far script')
+})
 const RouteStub = defineComponent(() => () => h('div'))
 
 const Input = compileClientComponent(new URL('../components/ui/Input.vue', import.meta.url), {
@@ -355,7 +360,7 @@ const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vu
   '@/components/compute/run/PlacementCard.vue': part('../components/compute/run/PlacementCard.vue'),
   '@/components/compute/run/RunFooter.vue': part('../components/compute/run/RunFooter.vue'),
   '@/components/compute/run/RequestDialog.vue': moduleDefault(GenericStub),
-  '@/components/compute/run/ScriptPickerDialog.vue': moduleDefault(GenericStub),
+  '@/components/compute/run/ScriptPickerDialog.vue': moduleDefault(ScriptPickerStub),
   '@/components/compute/SaveRunDialog.vue': moduleDefault(GenericStub),
   '@/components/compute/run/SavedRunStart.vue': moduleDefault(GenericStub),
   '@/components/compute/TesDataRefDialog.vue': moduleDefault(GenericStub),
@@ -920,6 +925,40 @@ describe('run page', () => {
     expect(base).toBe('https://node-b.example.org/api/v1')
     expect(submitted.inputs?.find((entry) => entry.path === '/work/in/k12.fna')?.url)
       .toBe(ContentIdentity.versionObjectId('realm', 'node-id', 'refs', 'k12.fna', version))
+    searchBuckets.mockReset()
+    searchBuckets.mockImplementation(async (q: string) => ({ hits: [{ bucket: q || 'results', node_id: 'node-id', group_id: 'group-id' }], nodes_failed: 0, next_cursor: null }))
+    mounted.app.unmount()
+  })
+
+  it('reads a script picked on another node there, though this node has a bucket of the same name', async () => {
+    const version = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+    await click(button(mounted.root, 'Add output'))
+    await typeValue(input(mounted.root, 'aria-label', 'Container path to capture'), '/work/out/result.txt')
+    await typeValue(input(mounted.root, 'aria-label', 'Destination key'), 'runs/result.txt')
+    s3.getObjectText.mockClear()
+    s3.getObjectText.mockResolvedValueOnce('print("far")\n')
+    await click(button(mounted.root, 'Pick far script'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b')
+    searchBuckets.mockImplementation(async (q: string) => ({
+      hits: q === 'tools'
+        ? [{ bucket: q, node_id: 'node-id', group_id: 'group-id' }, { bucket: q, node_id: 'node-b', group_id: 'group-id' }]
+        : [{ bucket: q, node_id: 'node-id', group_id: 'group-id' }],
+      nodes_failed: 0,
+      next_cursor: null,
+    }))
+    listBucketObjects.mockClear()
+    listBucketObjects.mockResolvedValueOnce({ objects: [{ key: 'count.py', version_id: version }], next_cursor: null })
+
+    await click(runButton(mounted.root))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
+    expect(submitted.inputs?.[0]?.url).toBe(ContentIdentity.versionObjectId('realm', 'node-b', 'tools', 'count.py', version))
     searchBuckets.mockReset()
     searchBuckets.mockImplementation(async (q: string) => ({ hits: [{ bucket: q || 'results', node_id: 'node-id', group_id: 'group-id' }], nodes_failed: 0, next_cursor: null }))
     mounted.app.unmount()

@@ -83,6 +83,14 @@ describe('run buckets', () => {
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))
     expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2')
+    // Taken as a plain input and as the script again, it stays a file of that node.
+    store.unmarkScript()
+    expect(store.inputs.value.at(-1)).toMatchObject({ url: 's3://demo/tools/a.py', nodeId: 'node-2' })
+    getObjectText.mockClear()
+    store.script.value = ''
+    store.useInputAsScript(store.inputs.value.length - 1)
+    await vi.waitFor(() => expect(store.selectedScript.value?.nodeId).toBe('node-2'))
+    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2')
     scope.stop()
   })
 

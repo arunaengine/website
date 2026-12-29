@@ -302,7 +302,8 @@ function createStore(deps: CustomRunDeps) {
   const script = ref(RUNTIMES[0].template)
   const scriptPath = ref('/work/script.py')
 /** `ref` keeps the exact versioned reference a stored run named, so a rerun reads the same bytes. */
-  const selectedScript = ref<{ bucket: string; key: string; content: string; ref?: string } | null>(null)
+  // `nodeId` is the node a pick was listed on, null for the connected one; a restored script has none.
+  const selectedScript = ref<{ bucket: string; key: string; content: string; ref?: string; nodeId?: string | null } | null>(null)
   const editorTab = ref('script')
   const dependencies = ref<string[]>([])
   const dependencyDraft = ref('')
@@ -453,6 +454,7 @@ function createStore(deps: CustomRunDeps) {
       url: stored.ref ?? `s3://${stored.bucket}/${stored.key}`,
       path,
       name: baseNameOf(path) || 'script',
+      ...(stored.nodeId ? { nodeId: stored.nodeId } : {}),
     })
     selectedScript.value = null
   }
@@ -585,7 +587,7 @@ function createStore(deps: CustomRunDeps) {
     removeInputEntry(index)
     // A pick that would replace edited content asks in the picker dialog first.
     if (editorHasCustomContent.value) loadScriptOpen.value = true
-    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name })
+    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name, nodeId: entry.nodeId && !deps.isLocalNode(entry.nodeId) ? entry.nodeId : null })
   }
 
   // ── Resources ──────────────────────────────────────────────────────────────
@@ -885,7 +887,7 @@ function createStore(deps: CustomRunDeps) {
         dependencyVerification.value = {}
         for (const dependency of extracted.dependencies) void verifyDependency(dependency)
       }
-      selectedScript.value = { bucket: pick.bucket, key: pick.key, content }
+      selectedScript.value = { bucket: pick.bucket, key: pick.key, content, nodeId: pick.nodeId ?? null }
       pendingScriptPick.value = null
       loadScriptOpen.value = false
     } catch (err) {

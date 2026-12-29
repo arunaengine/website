@@ -78,6 +78,8 @@ const {
   hasScript,
   language,
   reuseSelectedScript,
+  selectedScript,
+  scriptUrl,
   stagedScript,
   stagingBucket,
   stagingNode,
@@ -308,6 +310,10 @@ async function run() {
   try {
     let draft = task.value
     const sources = inputNodes(inputs.value)
+    // A picked script is read on the node it was listed on, as a picked input is.
+    const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
+    const scriptNode = script && script.nodeId !== undefined ? script.nodeId ?? localNodeId.value : null
+    if (scriptNode) sources.set(scriptUrl.value, scriptNode)
     // The draft names these keys; an edit while the upload runs must not change what is pinned.
     // A staging bucket on another node gets the files through that node's own session.
     const remote = stagingNode.value
