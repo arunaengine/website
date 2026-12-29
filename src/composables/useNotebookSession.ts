@@ -120,6 +120,7 @@ export function createNotebookSession(notebook: NotebookStore) {
     }
     if (event.type === 'session') {
       state.value = { cells: state.value?.cells ?? [], ...event.data }
+      if (event.data.state === 'ended') dropUnfinished()
       return
     }
     if (event.type === 'kernel') {
@@ -225,6 +226,7 @@ export function createNotebookSession(notebook: NotebookStore) {
       if (!active()) return false
       state.value = next
       cellStates.value = Object.fromEntries(next.cells.map((cell) => [cell.cell_id, cell]))
+      if (next.state === 'ended') dropUnfinished()
       if (next.executor_node_id && next.executor_node_id !== nodeId.value) {
         nodeId.value = next.executor_node_id
         notebook.patchMeta({ executor_node_id: next.executor_node_id })
@@ -510,8 +512,10 @@ export function createNotebookSession(notebook: NotebookStore) {
     cellStates.value = next
   }
 
-  /** The node tells of an ended session, but not of the cells that ended with it. */
+  /** The node tells of an ended session, but not of the cells that ended with it. The cells of a
+   * run that were not sent yet must not go to the next session. */
   function dropUnfinished() {
+    runGeneration += 1
     const finished = Object.entries(cellStates.value).filter(([, cell]) => cell.state !== 'queued' && cell.state !== 'running')
     cellStates.value = Object.fromEntries(finished)
   }

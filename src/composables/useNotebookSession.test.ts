@@ -382,6 +382,13 @@ describe('createNotebookSession', () => {
     await store.attachSaved()
     session.stream.emit({ id: 12, type: 'ended', data: { reason: 'idle' } })
     expect(Object.keys(store.cellStates.value)).toEqual(['done'])
+    // A session that ended while the page was away answers with its state alone.
+    await store.attachSaved()
+    session.stream.emit({ id: 0, type: 'session', data: state({ state: 'ended' }) })
+    expect(Object.keys(store.cellStates.value)).toEqual(['done'])
+    session.getSessionState.mockResolvedValue(state({ state: 'ended', cells }))
+    await store.attachSaved()
+    expect(Object.keys(store.cellStates.value)).toEqual(['done'])
     scope.stop()
   })
 
@@ -832,6 +839,25 @@ describe('createNotebookSession', () => {
     session.runSessionCell.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
     const running = store.runCells([{ id: 'first', source: '1' }, { id: 'second', source: '2' }])
     await store[action]()
+    finish()
+    await running
+    expect(session.runSessionCell).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('sends nothing more of a run whose session ended, also not to the next session', async () => {
+    const { notebook, session: store, scope } = await setup()
+    notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })
+    session.getSessionState.mockResolvedValue(state())
+    await store.attachSaved()
+    let finish = () => {}
+    session.runSessionCell.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    const running = store.runCells([{ id: 'first', source: '1' }, { id: 'second', source: '2' }])
+    session.stream.emit({ id: 12, type: 'ended', data: { reason: 'idle' } })
+    jobs.submitJob.mockResolvedValue({ job_id: '02JOB' })
+    jobs.getJob.mockResolvedValue({ job_id: '02JOB', state: 'running', family: { execution_list: [{ executor_node_id: 'node-a', canonical: true }] } })
+    await store.start({ groupId: 'group-1', name: 'counts', runtime: 'python-notebook', workspaceBucket: 'lab-data' })
+    expect(store.live.value).toBe(true)
     finish()
     await running
     expect(session.runSessionCell).toHaveBeenCalledTimes(1)
