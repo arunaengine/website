@@ -51,11 +51,12 @@ describe('run buckets', () => {
       next_cursor: null,
     }))
     const getObjectText = vi.fn(async () => 'print(1)')
+    const ensureSession = vi.fn(async () => {})
     const scope = effectScope()
     const store = scope.run(() =>
       createCustomRun({
         runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
-        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {}, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
         myGroups: ref([]) as never,
         currentUser: ref({ id: 'user-1' }) as never,
         searchBuckets: searchBuckets as never,
@@ -85,6 +86,22 @@ describe('run buckets', () => {
     // The picker opened its own session, which can be one of another group.
     expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2', undefined, undefined)
     const session = { nodeId: 'node-2', groupId: 'g1', accessKeyId: 'key' }
+    // A file of the connected node keeps the session of the picker too.
+    ensureSession.mockClear()
+    store.script.value = ''
+    store.onScriptPick({ bucket: 'other', key: 'tools/c.py', name: 'c.py', nodeId: null })
+    await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/c.py'))
+    expect(ensureSession).not.toHaveBeenCalled()
+    // As a staged file it is read there by name, also while the picker shows another node.
+    store.unmarkScript()
+    getObjectText.mockClear()
+    store.script.value = ''
+    store.useInputAsScript(store.inputs.value.length - 1)
+    await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/c.py'))
+    expect(getObjectText).toHaveBeenCalledWith('other', 'tools/c.py', null, undefined, { ...session, nodeId: null })
+    store.script.value = ''
+    store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
+    await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/a.py'))
     // Taken as a plain input and as the script again, it stays a file of that node.
     store.unmarkScript()
     expect(store.inputs.value.at(-1)).toMatchObject({ url: 's3://demo/tools/a.py', nodeId: 'node-2' })
