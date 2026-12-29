@@ -79,7 +79,7 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
       }
     })()
     chosen.clear()
-    applied.clear()
+    pending.value = null
     buckets.value = []
     try {
       const page = await searchBuckets('', { limit: 50, groupId: group })
@@ -93,9 +93,8 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
 
   // The node a form chose for a bucket name, so its folder's path names that node.
   const chosen = reactive(new Map<string, string>())
-  // The buckets whose choice was applied; the last one of an open form waits until it is.
-  const applied = reactive(new Set<string>())
-  let pending: string | null = null
+  // The choice of an open form, shown there and taken over once the form is applied.
+  const pending = ref<{ bucket: string; nodeId: string } | null>(null)
   function know(hits: BucketSearchHit[]) {
     const known = new Set(buckets.value.map((hit) => `${hit.node_id}/${hit.bucket}`))
     const added = hits.filter((hit) => !known.has(`${hit.node_id}/${hit.bucket}`))
@@ -104,8 +103,7 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
   /** Keeps the node a form chose for a bucket. */
   function remember(choice: { bucket: string; nodeId: string; groupId: string }) {
     if (choice.groupId !== groupId.value) return
-    chosen.set(choice.bucket, choice.nodeId)
-    pending = choice.bucket
+    pending.value = { bucket: choice.bucket, nodeId: choice.nodeId }
     know([{ bucket: choice.bucket, node_id: choice.nodeId, group_id: choice.groupId } as BucketSearchHit])
   }
   /** The group's buckets of exactly this name, asked of the nodes and kept. */
@@ -123,6 +121,7 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
   // A name on several nodes takes the node a form chose; without a choice it stays unknown.
   const nodeOf = (bucket: string): string | null => {
     const nodes = [...new Set(buckets.value.filter((entry) => entry.bucket === bucket).map((entry) => entry.node_id))]
+    if (pending.value?.bucket === bucket) return pending.value.nodeId
     return chosen.get(bucket) ?? (nodes.length === 1 ? nodes[0]! : null)
   }
   /** The node that keeps the workflow. It runs there, so its results go to buckets of this node. */
@@ -133,12 +132,12 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
     if (!node || !realmId.value) return null
     return `/${realmId.value}/g/${groupId.value}/data/${node}/${bucket}/${prefix}**`
   })
-  /** Whether a form chose the node of the bucket and was applied; a list that shows only one node is no choice. */
-  const picked = (bucket: string) => applied.has(bucket)
+  /** Whether an applied form chose the node of the bucket; a list that shows only one node is no choice. */
+  const picked = (bucket: string) => chosen.has(bucket)
   /** Takes over the choice of a form, or drops it when the form was closed without it. */
   function settle(taken: boolean) {
-    if (taken && pending !== null) applied.add(pending)
-    pending = null
+    if (taken && pending.value) chosen.set(pending.value.bucket, pending.value.nodeId)
+    pending.value = null
   }
   const workflowName = (id: string) => workflows.value.find((entry) => entry.workflow_id === id)?.name ?? null
 

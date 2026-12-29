@@ -53,13 +53,15 @@ describe('the buckets of the Studio', () => {
     choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
     await nextTick()
     expect(choices.pathOf.value('raw', 'in/')).toBe('/realm/g/g1/data/n3/raw/in/**')
-    // Only a form that was applied chose the node; one that was cancelled did not.
+    // A form that was cancelled chose nothing, also after an earlier one chose another node.
     choices.settle(false)
-    choices.settle(true)
-    expect(choices.picked('raw')).toBe(false)
+    expect([choices.picked('raw'), choices.nodeOf('raw')]).toEqual([false, null])
     choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
     choices.settle(true)
-    expect([choices.picked('raw'), choices.picked('first')]).toEqual([true, false])
+    choices.remember({ bucket: 'raw', nodeId: 'n2', groupId: 'g1' })
+    expect(choices.nodeOf('raw')).toBe('n2')
+    choices.settle(false)
+    expect([choices.picked('raw'), choices.picked('first'), choices.nodeOf('raw')]).toEqual([true, false, 'n3'])
     expect(choices.hostBuckets.value).toEqual(['first'])
     const there = scope.run(() => useStudioChoices(ref('g1'), () => 'n3'))!
     await vi.waitFor(() => expect(there.bucketState.value).toBe('ready'))
