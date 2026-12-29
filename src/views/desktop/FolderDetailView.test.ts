@@ -156,7 +156,7 @@ const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue'
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(refreshButton()),
   '@/components/ui/RefusalNote.vue': moduleDefault(RefusalStub),
-  '@/components/ui/EmptyState.vue': moduleDefault(Passthrough),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('div', props.title) })),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(Notice),
   '@/components/ui/FilterChips.vue': moduleDefault(ChipsStub),
@@ -227,6 +227,7 @@ beforeEach(() => {
   actionErrors.clear()
   folder.last_error = null
   folder.state = 'active'
+  folder.counters.uploading = 0
   folder.mode = 'two_way'
   transfers.value = []
   unbind.mockClear()
@@ -497,6 +498,28 @@ describe('folder filters', () => {
     expect(shown).toHaveLength(2)
     expect(shown.join()).toContain('notes/error.md')
     expect(shown.join()).toContain('notes/local_changed.md')
+
+    // It counts once, so it is no longer on its way.
+    folder.counters.uploading = 2
+    await click(button(mounted.root, 'Sending'))
+    await flush()
+    expect(nodes(mounted.root).filter((node) => node.tag === 'li').map(content).join()).not.toContain('notes/local_changed.md')
+    mounted.app.unmount()
+    const again = await mount()
+    expect(content(again.root)).toContain('Sending 1')
+    again.app.unmount()
+  })
+
+  it('says that no file failed only once every page was read', async () => {
+    entries.mockResolvedValue({ entries: [entry({ path: 'notes/new.md', state: 'local_changed' })], next_cursor: 'next' })
+    const mounted = await mount()
+    await click(button(mounted.root, 'Failed'))
+    await flush()
+    expect(content(mounted.root)).not.toContain('Nothing to show')
+    entries.mockResolvedValue({ entries: [], next_cursor: null })
+    await click(button(mounted.root, 'Load more'))
+    await flush()
+    expect(content(mounted.root)).toContain('Nothing to show')
     mounted.app.unmount()
   })
 

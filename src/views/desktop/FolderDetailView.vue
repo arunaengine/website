@@ -93,7 +93,7 @@ const replaceable = computed(() => (counters.value ? replaceableCount(counters.v
 const FILTERS: Array<{ value: string; label: string; states: Array<EntryState | ''>; count?: (c: NonNullable<typeof counters.value>) => number }> = [
   { value: 'all', label: 'All', states: [''] },
   { value: 'synced', label: 'Synced', states: ['in_sync'], count: (c) => c.in_sync },
-  { value: 'sending', label: 'Sending', states: ['local_new', 'local_changed', 'local_deleted'], count: (c) => c.uploading },
+  { value: 'sending', label: 'Sending', states: ['local_new', 'local_changed', 'local_deleted'], count: (c) => Math.max(0, c.uploading - failedUploads.value) },
   { value: 'receiving', label: 'Receiving', states: ['remote_new', 'remote_changed'] },
   { value: 'needs', label: 'Needs you', states: ['conflict', 'pending_replace', 'remote_deleted'], count: needsYouCount },
   { value: 'failed', label: 'Failed', states: ['error', 'local_new', 'local_changed', 'local_deleted'], count: (c) => c.errors + failedUploads.value },
@@ -111,15 +111,12 @@ const filterStates = computed<Array<EntryState | ''>>(
 )
 const hasMore = computed(() => filterStates.value.some((state) => cursors.value[state]))
 
-// A given up upload keeps the state of its file, so Failed picks it out of the changed files.
-const visible = computed(() =>
-  orderEntries(
-    filter.value === 'failed'
-      ? rows.value.filter((row) => row.state === 'error' || stuckByPath.value.get(row.path)?.state === 'failed')
-      : rows.value,
-    movingByPath.value,
-  ),
-)
+// A given up upload keeps the state of its file, so it is told apart here: it failed and is not on its way.
+const visible = computed(() => {
+  const failed = (row: FolderEntry) => row.state === 'error' || stuckByPath.value.get(row.path)?.state === 'failed'
+  const apart = filter.value === 'failed' || filter.value === 'sending'
+  return orderEntries(apart ? rows.value.filter((row) => failed(row) === (filter.value === 'failed')) : rows.value, movingByPath.value)
+})
 
 // A file the node is moving right now shows its progress.
 const movingByPath = computed(
@@ -455,12 +452,12 @@ const filesText = computed(() => {
           />
 
           <EmptyState
-            v-else-if="!visible.length"
+            v-else-if="!visible.length && !hasMore"
             title="Nothing to show"
             :description="filter !== 'all' ? 'No file in this folder is in that state.' : 'This folder holds no tracked files yet.'"
           />
 
-          <ul v-else class="surface divide-y divide-border-subtle overflow-hidden">
+          <ul v-else-if="visible.length" class="surface divide-y divide-border-subtle overflow-hidden">
             <li v-for="entry in visible" :key="entry.path" class="px-4 py-3">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
