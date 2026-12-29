@@ -82,8 +82,9 @@ describe('run buckets', () => {
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))
+    // The picker opened its own session, which can be one of another group.
+    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2', undefined, undefined)
     const session = { nodeId: 'node-2', groupId: 'g1', accessKeyId: 'key' }
-    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2', undefined, session)
     // Taken as a plain input and as the script again, it stays a file of that node.
     store.unmarkScript()
     expect(store.inputs.value.at(-1)).toMatchObject({ url: 's3://demo/tools/a.py', nodeId: 'node-2' })

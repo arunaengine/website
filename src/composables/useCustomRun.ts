@@ -870,8 +870,8 @@ function createStore(deps: CustomRunDeps) {
     loadScriptError.value = null
     try {
       if (!pick.nodeId && groupId.value) await s3.ensureSession(groupId.value)
-      // Another node is read with a session of its own, without changing the active one.
-      const reference = pick.nodeId && groupId.value ? await s3.referenceForNode(pick.nodeId, groupId.value) : undefined
+      // A staged file of another node is read with a session of its own; the picker has opened one.
+      const reference = pick.input && pick.nodeId && groupId.value ? await s3.referenceForNode(pick.nodeId, groupId.value) : undefined
       const content = await s3.getObjectText(pick.bucket, pick.key, pick.nodeId ?? undefined, pick.versionId, reference)
       if (pick.input) {
         customScript.value = true
