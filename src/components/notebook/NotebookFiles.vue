@@ -606,7 +606,9 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
   try {
     const [node, reference] = await workspace()
     if (!active()) return null
-    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT, node, { reference })
+    // A move takes the markers of empty folders along.
+    const markers = verb === 'Move' ? { markers: true } : {}
+    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT, node, { ...markers, reference })
     if (!active()) return null
     if (listing.truncated) {
       record('error', `${row.name}/ holds more than ${FOLDER_LIMIT} files. ${verb} a smaller folder.`)

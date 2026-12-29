@@ -772,6 +772,7 @@ describe('kernel file tree', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
     await (row(root, 'data/other').props.onDrop as Handler)(event)
     await flush()
+    expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500, null, { markers: true, reference: SESSION })
     expect(s3.copyObject.mock.calls.map((call) => call[2])).toEqual(['data/other/sub/', 'data/other/sub/a.csv'])
     expect(s3.deleteObject.mock.calls.map((call) => call[1])).toEqual(['data/sub/', 'data/sub/a.csv'])
     s3.listObjectsRecursive.mockResolvedValue({ objects: [], truncated: true })
