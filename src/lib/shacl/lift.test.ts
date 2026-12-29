@@ -489,4 +489,11 @@ describe('a list of allowed URLs', () => {
     expect(ruleFor(entityFor(result, 'http://schema.org/Dataset'), 'license')).toMatchObject({ kind: 'select-url', valueOptions: urls })
     expect(result.notes).toEqual([])
   })
+
+  it('stays the choice when the rule also says that a link or a text is allowed', () => {
+    const result = liftShapes([...PREFIXES, `ex:Root a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:license ;
+      sh:or ( [ sh:nodeKind sh:IRI ] [ sh:datatype xsd:string ] ) ; sh:in ( "https://example.org/cc0/1.0/" <https://example.org/cc0/1.0/> ) ] .`].join('\n'))
+
+    expect(ruleFor(entityFor(result, 'http://schema.org/Dataset'), 'license')).toMatchObject({ kind: 'select-url', valueOptions: ['https://example.org/cc0/1.0/'] })
+  })
 })

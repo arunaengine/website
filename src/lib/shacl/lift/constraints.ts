@@ -445,11 +445,12 @@ function resolveKind(
     if (targets.length) entityTypes = targets
   } else if (facets.numberOr) {
     kind = 'number'
+  } else if (facets.inUrls) {
+    kind = 'select-url'
+    takePattern(URL_PATTERN)
   } else if (facets.urlOr) {
     kind = 'url'
     takePattern(URL_PATTERN)
-  } else if (facets.inUrls) {
-    kind = 'select-url'
   } else if (facets.inOptions) {
     kind = 'enum'
     enumOptions = facets.inOptions
