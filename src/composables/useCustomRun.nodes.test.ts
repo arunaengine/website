@@ -52,11 +52,12 @@ describe('run buckets', () => {
     }))
     const getObjectText = vi.fn(async () => 'print(1)')
     const ensureSession = vi.fn(async () => {})
+    const hasActiveKey = ref(false)
     const scope = effectScope()
     const store = scope.run(() =>
       createCustomRun({
         runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
-        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
+        s3: { activeContext: ref(null), hasActiveKey, endpoint: ref(null), getObjectText, ensureSession, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
         myGroups: ref([]) as never,
         currentUser: ref({ id: 'user-1' }) as never,
         searchBuckets: searchBuckets as never,
@@ -79,6 +80,12 @@ describe('run buckets', () => {
     store.stagingBucket.value = 'shared'
     expect(store.stagingNode.value).toBeNull()
     store.rememberBucket({ bucket: 'shared', nodeId: 'node-2', groupId: 'g1' })
+    expect(store.stagingNode.value).toBe('node-2')
+    // The first storage session has the list read again, which keeps that choice.
+    const reads = searchBuckets.mock.calls.length
+    hasActiveKey.value = true
+    await vi.waitFor(() => expect(searchBuckets.mock.calls.length).toBeGreaterThan(reads))
+    await vi.waitFor(() => expect(store.bucketsLoading.value).toBe(false))
     expect(store.stagingNode.value).toBe('node-2')
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
@@ -140,6 +147,11 @@ describe('run buckets', () => {
     expect(store.script.value).toBe('print(1)')
     expect(store.inputs.value).toHaveLength((before[0] as number) - 1)
     expect(store.scriptPath.value).toBe('/work/b.py')
+
+    // Another group brings its own buckets only.
+    store.groupId.value = 'g2'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('other'))
+    expect(store.buckets.value).toEqual(['other'])
     scope.stop()
   })
 

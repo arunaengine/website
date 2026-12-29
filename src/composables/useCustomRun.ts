@@ -711,6 +711,8 @@ function createStore(deps: CustomRunDeps) {
   // The run group's buckets of the first search page and the ones chosen from the search, each on
   // the node that holds it; null is the connected node.
   const bucketNodes = ref(new Map<string, string | null>())
+  // The chosen ones alone: the list can be read again at any time, which must not move a bucket to another node.
+  const chosenNodes = new Map<string, string | null>()
   const buckets = computed(() => [...bucketNodes.value.keys()])
   const bucketsLoading = ref(false)
   /** The first page is the whole list: the pickers then offer it, otherwise they search the nodes. */
@@ -729,7 +731,7 @@ function createStore(deps: CustomRunDeps) {
       const page = await deps.searchBuckets('', { limit: 100, groupId: group })
       if (!current()) return
       const hits = page.hits.filter((hit) => hit.group_id === group && !isHiddenBucket(hit.bucket) && deps.isTarget(hit.node_id))
-      bucketNodes.value = nodesByBucket(hits, deps.isTarget, deps.isLocalNode)
+      bucketNodes.value = new Map([...nodesByBucket(hits, deps.isTarget, deps.isLocalNode), ...chosenNodes])
       // A name on two nodes needs the choice of its node, so only then is the list searched too.
       const repeated = new Set(hits.map((hit) => hit.bucket)).size < new Set(hits.map((hit) => hit.set_id ?? `${hit.node_id}/${hit.bucket}`)).size
       // A partial list never rejects a typed name.
@@ -738,7 +740,7 @@ function createStore(deps: CustomRunDeps) {
       pickResultsBucket()
     } catch {
       if (!current()) return
-      bucketNodes.value = new Map()
+      bucketNodes.value = new Map(chosenNodes)
       bucketsLoaded.value = false
     } finally {
       if (run === bucketRun) bucketsLoading.value = false
@@ -747,12 +749,14 @@ function createStore(deps: CustomRunDeps) {
   /** Keeps the node of a bucket chosen from the search. */
   function rememberBucket(choice: { bucket: string; nodeId: string; groupId: string }) {
     if (choice.groupId !== groupId.value) return
-    bucketNodes.value = new Map(bucketNodes.value).set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
+    chosenNodes.set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
+    bucketNodes.value = new Map([...bucketNodes.value, ...chosenNodes])
   }
   // A switch to another group keeps no bucket of the group before it: the results bucket is
   // picked again, and each capture into an old bucket moves to it, or has no bucket when none fits.
   watch(groupId, async (group, before) => {
     const previous = new Set(buckets.value)
+    chosenNodes.clear()
     await loadBuckets()
     if (!before || group !== groupId.value) return
     const stale = (bucket: string) => Boolean(bucket) && !buckets.value.includes(bucket) && (bucketsLoaded.value || previous.has(bucket))
