@@ -183,7 +183,9 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
       v-if="foldersState === 'idle' || foldersState === 'loading' || transfersState === 'idle' || transfersState === 'loading'"
       class="mx-5 my-3 h-16"
     />
-    <DeviceSurfaceState v-else-if="surface" class="m-5" :state="surface.state" :subject="surface.subject" :error="surface.error" />
+    <div v-else-if="surface" class="p-5">
+      <DeviceSurfaceState :state="surface.state" :subject="surface.subject" :error="surface.error" />
+    </div>
 
     <template v-else>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-subtle px-5 py-3">

@@ -102,14 +102,9 @@ function toggleFolder(folder: SyncedFolder): void {
     </Notice>
 
     <Skeleton v-if="waiting" class="mx-5 my-3 h-12" />
-    <DeviceSurfaceState
-      v-else-if="surface"
-      class="m-5"
-      :state="surface.state"
-      :subject="surface.subject"
-      :error="surface.error"
-      @retry="surface.retry()"
-    />
+    <div v-else-if="surface" class="p-5">
+      <DeviceSurfaceState :state="surface.state" :subject="surface.subject" :error="surface.error" @retry="surface.retry()" />
+    </div>
     <ul v-else-if="items.length" class="divide-y divide-border-subtle">
       <SyncItemRow
         v-for="item in shownItems"
