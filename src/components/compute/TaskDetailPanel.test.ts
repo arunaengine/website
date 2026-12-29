@@ -38,7 +38,7 @@ const named: Record<string, unknown> = {
   '@/composables/useAruna': {
     useAruna: () => ({ myGroups: ref([]), apiBaseUrl: ref('https://here.test/api/v1'), metadataAtPath: vi.fn(async () => null), downloadProvenanceCrate: vi.fn(), getFileOrigin: vi.fn(), getRun: vi.fn(async () => null), loadRoCrate: vi.fn() }),
   },
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string | null) => id ?? 'this node', targets: ref([]) }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string | null) => id ?? 'this node', targets: ref([{ nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]) }) },
   '@/composables/useS3': { useS3: () => ({ hasActiveKey, ensureSession, activateContext, endpoint: ref('https://s3.here.test') }) },
   '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
@@ -138,6 +138,18 @@ describe('the run details', () => {
     expect(content(mounted.root)).toContain('Removes the run from the run list in every browser. Its outputs and run dataset stay.')
     await click(button(mounted.root, 'Confirm delete'))
     expect(deleteJob).toHaveBeenCalledWith('J1', 'https://n2.test/api/v1')
+    expect(mounted.events).toEqual(['deleted', 'open:false'])
+    mounted.app.unmount()
+  })
+
+  it('deletes a run of another node there when it was opened by its link', async () => {
+    getTask.mockResolvedValue(task('COMPLETE'))
+    getJob.mockReset().mockResolvedValue({ job_id: 'J1', kind: 'execution', state: 'succeeded', node_id: 'n2' })
+    deleteJob.mockRejectedValueOnce(new ApiError(404, 'not found'))
+    const mounted = await mount()
+    await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Confirm delete'))
+    expect(deleteJob).toHaveBeenLastCalledWith('J1', 'https://n2.test/api/v1')
     expect(mounted.events).toEqual(['deleted', 'open:false'])
     mounted.app.unmount()
   })

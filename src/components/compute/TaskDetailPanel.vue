@@ -950,12 +950,23 @@ function requestDelete() {
   confirmingDelete.value = true
   deleteError.value = null
 }
+// A run opened by its link can belong to another node, and only that node deletes it.
+async function deleteRun() {
+  try {
+    await deleteJob(props.taskId, props.apiBase)
+  } catch (err) {
+    const { owner_node_url: url, node_id: id } = nativeJob.value ?? {}
+    const owner = realmTargets.value.find((node) => !node.isLocal && node.apiBase && (node.apiBase === url || node.nodeId === id))?.apiBase
+    if (props.apiBase || !owner || deleteErrorMessage(err)) throw err
+    await deleteJob(props.taskId, owner)
+  }
+}
 // A run still working is cancelled with Cancel first; one already gone counts as deleted.
 async function confirmDelete() {
   deleteBusy.value = true
   deleteError.value = null
   try {
-    await deleteJob(props.taskId, props.apiBase)
+    await deleteRun()
   } catch (err) {
     deleteError.value = deleteErrorMessage(err)
   } finally {
