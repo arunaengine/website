@@ -738,6 +738,12 @@ function filled(entity: DraftEntity | undefined, property: string): boolean {
   return Boolean(entity?.properties[property]?.some((value) => value.value.trim())) || keptValues(entity, property).length > 0
 }
 
+/** The keys that can hold the property of a rule: its own name, its address, and the name schema.org has for it. */
+function ruleKeys(rule: ProfilePropertyRule): string[] {
+  const uri = rule.propertyUri.replace(/^https:\/\/schema\.org\//, SCHEMA_ORG)
+  return [rule.valueName, rule.propertyUri, ...(uri.startsWith(SCHEMA_ORG) ? [termNameFromUri(uri)] : [])]
+}
+
 /** The rules a profile puts on one entity type, by how strongly it asks. */
 export interface ProfileShape {
   /** What the profile calls an entity of this type, e.g. "Run action". */
@@ -818,7 +824,7 @@ function shapeIssues(
     ]
     for (const [rules, severity] of wanted) {
       for (const rule of rules) {
-        if (filled(entity, rule.valueName)) continue
+        if (ruleKeys(rule).some((key) => filled(entity, key))) continue
         // The dataset's own form already names these, unless the profile asks harder.
         if (isRoot
           && ROOT_EXPECTED.some((expected) => expected.property === rule.valueName)
