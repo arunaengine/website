@@ -169,6 +169,8 @@ export function rulesErrorsFor(
         property.requiredInstances.forEach((row, rowIndex) => {
           if (!trimmed(row.value)) {
             errors.push(`${entityName} / ${propLabel}: required item ${rowIndex + 1} needs a value to match.`)
+          } else if (row.match === 'id' && !isAbsoluteUri(trimmed(row.value))) {
+            errors.push(`${entityName} / ${propLabel}: required item ${rowIndex + 1} needs a full address to match by @id, such as https://example.org/data/index.html. Match a file of the dataset by its name.`)
           }
         })
       }
