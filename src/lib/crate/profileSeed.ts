@@ -188,6 +188,8 @@ function untouched(
 
 /** Whether an entity holds nothing beyond the rows its seed gave it. */
 function seedOnly(draft: CrateDraft, entity: DraftEntity, rulesFor: RulesFor, seen: Set<string>): boolean {
+  // The seed writes no value the editor cannot show.
+  if (Object.keys(entity.extra ?? {}).length) return false
   const rules = entity.types.flatMap((type) => rulesFor(type, []))
   return Object.entries(entity.properties).every(([property, list]) => {
     const rule = rules.find((candidate) => candidate.valueName === property)

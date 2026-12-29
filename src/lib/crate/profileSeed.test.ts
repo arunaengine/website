@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyProfile, clearProfile, profileExpectation, seedNewEntities, seedRules, unseedProfile } from './profileSeed'
-import { addEntity, addValue, findEntity, newDraft, setProperty, toRoCrate, updateValue, type CrateDraft } from './editor'
+import { addEntity, addValue, findEntity, fromRoCrate, newDraft, setProperty, toRoCrate, updateValue, type CrateDraft } from './editor'
 import { contextTermsOf } from '@/lib/profiles/contextTerms'
 import { profileReferenceIri } from '@/composables/aruna/profileIri'
 import { PROCESS_RUN_CRATE_PROFILE, PROCESS_RUN_PROFILE_URI } from '@/lib/profiles/builtinProfiles'
@@ -556,6 +556,22 @@ describe('leaving a profile', () => {
     expect(left.entities[0].properties.identifier).toBeUndefined()
     expect(left.entities[0].properties.citation).toEqual([{ kind: 'text', value: 'doi:10.1000/example' }])
     expect(linked(left, './', 'author')?.properties.affiliation).toEqual([{ kind: 'text', value: 'Example University' }])
+  })
+
+  it('keeps an imported author whose only value no row can show', () => {
+    const name = { '@value': 'Ada Lovelace', '@language': 'en' }
+    const imported = fromRoCrate({
+      '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' } },
+        { '@id': './', '@type': 'Dataset', name: 'Letters', author: { '@id': '#ada' } },
+        { '@id': '#ada', '@type': 'Person', name },
+      ],
+    })
+
+    const left = unseedProfile(applyProfile(imported, genomics(), first), genomics())
+
+    expect(graphOf(left)).toContainEqual({ '@id': '#ada', '@type': 'Person', name })
+    expect(left.entities[0].properties.author).toEqual([{ kind: 'reference', value: '#ada' }])
   })
 
   it('keeps rows the author added on their own and links they made', () => {
