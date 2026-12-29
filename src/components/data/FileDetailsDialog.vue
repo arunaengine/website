@@ -598,7 +598,7 @@ const generalItems = computed<Detail[]>(() => [
           :object-key="props.objectKey"
           :node-id="props.nodeId"
           :group-id="props.groupId"
-          :version-id="pinnedVersion"
+          :version-id="currentVersion"
         />
       </TabsContent>
 

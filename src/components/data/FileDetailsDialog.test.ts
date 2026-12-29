@@ -113,7 +113,7 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/storage/PolicyColumn.vue': moduleDefault(Marker('rules this file carries')),
   '@/components/tables/FileInspect.vue': moduleDefault(defineComponent({
     props: { active: Boolean, bucket: String, objectKey: String, nodeId: String, versionId: String },
-    setup: (props) => () => h('section', `table of ${props.bucket}/${props.objectKey} on ${props.nodeId}${props.active ? ', read' : ''}`),
+    setup: (props) => () => h('section', { 'data-table-version': props.versionId }, `table of ${props.bucket}/${props.objectKey} on ${props.nodeId}${props.active ? ', read' : ''}`),
   })),
   '@/lib/api/tables': TablesLib,
   '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({
@@ -688,6 +688,8 @@ describe('file details table tab', () => {
 
     expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Table')).toBe(true)
     expect(content(root)).toContain('table of reef-survey/runs/samples.csv.gz on node-2, read')
+    // Every part of the table comes from the version shown, also after somebody replaced the file.
+    expect(nodes(root).some((node) => node.props?.['data-table-version'] === '01J000000000000000000HEAD')).toBe(true)
   })
 
   it('offers no table tab for another file and opens its general details instead', async () => {
