@@ -87,9 +87,15 @@ export function useBuilderChoices(groupId: Ref<string>) {
   /** Whether this person may create the Dataset for an applet's files, which lives below applets/. */
   const mayCreateDataset = computed(() => writesMeta('applets/new'))
 
+  /** Keeps the node of a chosen bucket at once: this page has no form that can be cancelled. */
+  function remember(choice: Parameters<typeof studio.remember>[0]) {
+    studio.remember(choice)
+    studio.settle(true)
+  }
+
   return {
     hosts: hosting.hosts, hostState: hosting.hostState, hostsUnread: hosting.hostsUnread, datasets, datasetState,
-    buckets, bucketState: studio.bucketState, nodeOf: studio.nodeOf, remember: studio.remember, find: studio.find, starters, startersState,
+    buckets, bucketState: studio.bucketState, nodeOf: studio.nodeOf, remember, find: studio.find, starters, startersState,
     workflowName, datasetName, listFiles, reload, writable, mayCreateDataset,
     client: (nodeId: string | null) => nodeClientReady(nodeId, sessionEpoch.value),
   }
