@@ -83,6 +83,7 @@ const {
   stagedScript,
   stagingBucket,
   stagingNode,
+  chosenNodes,
   normalizedScriptKey,
   newDependencyConfig,
   dependencyConfigKey,
@@ -195,6 +196,14 @@ async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: s
   return { nodes: [...nodes], partial, ranges }
 }
 
+/** The nodes that may take the results: the chosen one with the copies of its bucket, or all where none was chosen. */
+function resultNodes(name: string, found: { nodes: string[]; ranges: DistributedBucket[] }): string[] {
+  if (!chosenNodes.has(name)) return found.nodes
+  const chosen = chosenNodes.get(name) ?? localNodeId.value
+  const copies = found.ranges.map((set) => set.members.map((member) => member.nodeId)).find((nodes) => nodes.includes(chosen ?? ''))
+  return found.nodes.filter((node) => node === chosen || copies?.includes(node))
+}
+
 /** Every current version below a key prefix on one node; `stale` when a lagging copy answered. */
 const versionsOn = (bucket: string, prefix: string, nodeId: string) =>
   listedVersions((cursor) => listBucketObjects(bucket, { prefix, cursor, limit: 1000 }, isLocalNode(nodeId) ? null : nodeId))
@@ -258,7 +267,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   const group = draft.tags?.[TES_GROUP_TAG]
   const found = new Map(await Promise.all(names.map(async (name) =>
     [name, await bucketHolders(name, outputs.includes(name) ? group : undefined)] as const)))
-  const holders = new Map([...found].map(([name, entry]) => [name, entry.nodes] as const))
+  const holders = new Map([...found].map(([name, entry]) => [name, outputs.includes(name) ? resultNodes(name, entry) : entry.nodes] as const))
   // A node that did not answer may hold what is missing, so the lookup is unknown, not empty.
   const unavailable = (name: string) =>
     new Error(`The bucket lookup did not reach every node, so the node holding ${name} is unknown. The run was not started; try again.`)

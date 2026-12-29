@@ -209,10 +209,13 @@ const useNodeOnboardingModule = {
   }),
 }
 const icons = new Proxy({}, { get: () => GenericStub })
-// Picks one script of node-b, whose bucket name another node has as well.
+// Picks one script or the results bucket of node-b, whose bucket names another node has as well.
 const ScriptPickerStub = defineComponent(() => {
-  const { onScriptPick } = CustomRun.injectCustomRun()
-  return () => h('button', { onClick: () => onScriptPick({ bucket: 'tools', key: 'count.py', name: 'count.py', nodeId: 'node-b' }) }, 'Pick far script')
+  const { onScriptPick, rememberBucket } = CustomRun.injectCustomRun()
+  return () => [
+    h('button', { onClick: () => onScriptPick({ bucket: 'tools', key: 'count.py', name: 'count.py', nodeId: 'node-b' }) }, 'Pick far script'),
+    h('button', { onClick: () => rememberBucket({ bucket: 'results', nodeId: 'node-b', groupId: 'group-id' }) }, 'Choose far results'),
+  ]
 })
 const RouteStub = defineComponent(() => () => h('div'))
 
@@ -592,6 +595,34 @@ describe('run page', () => {
     expect(searchBuckets).toHaveBeenCalledWith('results', { limit: 50, groupId: 'group-id' })
     expect(createTask).toHaveBeenCalledWith(expect.anything(), 'https://node-b.example.org/api/v1')
     mounted.app.unmount()
+  })
+
+  it('sends the results to the node their bucket was chosen on, though this node has one of the same name', async () => {
+    const start = async (choose: boolean, nodes: string[], set?: string) => {
+      const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+      await fillValidRun(mounted.root)
+      if (choose) await click(button(mounted.root, 'Choose far results'))
+      searchBuckets.mockImplementationOnce(async (q: string) => ({
+        hits: nodes.map((node_id) => ({ bucket: q, node_id, group_id: 'group-id', ...(set ? { set_id: set } : {}) })),
+        nodes_failed: 0,
+        next_cursor: null,
+      }))
+      createTask.mockClear()
+      await click(runButton(mounted.root))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await flush()
+      const text = content(mounted.root)
+      mounted.app.unmount()
+      return { base: (createTask.mock.calls as unknown[][])[0]?.[1], started: createTask.mock.calls.length, text }
+    }
+    expect(await start(false, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: undefined })
+    expect(await start(true, ['node-id', 'node-b'])).toMatchObject({ started: 1, base: 'https://node-b.example.org/api/v1' })
+    const gone = await start(true, ['node-id'])
+    expect(gone.started).toBe(0)
+    expect(gone.text).toContain('No node holds bucket results')
+    // The members of a distributed bucket hold the same files, so each of them still takes the run.
+    getBucketDistribution.mockResolvedValueOnce({ members: [{ node_id: 'node-b', state: 'ready' }, { node_id: 'node-id', state: 'ready' }], ranges: [] })
+    expect(await start(true, ['node-b'], 'set-1')).toMatchObject({ started: 1, base: undefined })
   })
 
   it('reports a repeated search page separately from failed node coverage', async () => {

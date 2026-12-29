@@ -1616,6 +1616,7 @@ function createStore(deps: CustomRunDeps) {
     bucketsLoaded,
     bucketOptions,
     rememberBucket,
+    chosenNodes,
     loadBuckets,
     createBucket,
     creatingBucket,
