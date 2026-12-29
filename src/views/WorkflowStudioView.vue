@@ -320,6 +320,8 @@ const stageForm = ref<{ stage: AutomationStage | null; adding: boolean; own: Own
 const limitsOpen = ref(false)
 // A form keeps its subject while it closes, so its title does not change during the fade.
 const formOpen = ref<'trigger' | 'condition' | 'stage' | null>(null)
+// A form closed without Done chose no bucket; one that was applied has settled its choice already.
+watch(formOpen, (open) => { if (!open) choices.settle(false) })
 watch(triggerForm, (form) => { if (form) formOpen.value = 'trigger' })
 watch(conditionForm, (form) => { if (form) formOpen.value = 'condition' })
 watch(stageForm, (form) => { if (form) formOpen.value = 'stage' })
@@ -389,6 +391,7 @@ function addStage(kind: AutomationStage['kind'], workflow?: string) {
 }
 
 function applyTrigger(trigger: AutomationTrigger, outside: boolean) {
+  choices.settle(true)
   const at = triggerForm.value?.index ?? null
   change((next) => {
     if (at === null) next.triggers.push(trigger)
@@ -447,6 +450,7 @@ function renameStage(plan: Plan, previous: string, name: string) {
 }
 
 function applyStage(stage: AutomationStage, previous: string | null) {
+  choices.settle(true)
   change((next) => {
     if (previous === null) next.stages.push(stage)
     else next.stages = next.stages.map((entry) => (entry.name === previous ? stage : entry))
@@ -462,6 +466,7 @@ function removeStage() {
   })
 }
 function applyOwn(own: OwnRun) {
+  choices.settle(true)
   const { name: previous, values_json: before } = plan.value.own
   change((next) => {
     // A fixed file would win over the value that the person has just chosen.

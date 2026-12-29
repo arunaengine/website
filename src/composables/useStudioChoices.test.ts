@@ -53,6 +53,13 @@ describe('the buckets of the Studio', () => {
     choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
     await nextTick()
     expect(choices.pathOf.value('raw', 'in/')).toBe('/realm/g/g1/data/n3/raw/in/**')
+    // Only a form that was applied chose the node; one that was cancelled did not.
+    choices.settle(false)
+    choices.settle(true)
+    expect(choices.picked('raw')).toBe(false)
+    choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
+    choices.settle(true)
+    expect([choices.picked('raw'), choices.picked('first')]).toEqual([true, false])
     expect(choices.hostBuckets.value).toEqual(['first'])
     const there = scope.run(() => useStudioChoices(ref('g1'), () => 'n3'))!
     await vi.waitFor(() => expect(there.bucketState.value).toBe('ready'))
