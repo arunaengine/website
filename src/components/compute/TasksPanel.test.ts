@@ -33,6 +33,7 @@ const DetailStub = defineComponent({
 const startItems = ref<Array<Record<string, unknown>>>([])
 const startsFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
 const reloadStarts = vi.fn()
+const flowTriggers: Array<Record<string, unknown>> = []
 // Whether this portal has workflows at all; a group's switch is the `workflows` prop.
 const workflowsBuilt = ref(true)
 const realmNodes = ref<Array<{ name: string; nodeId?: string; isLocal: boolean; apiBase: string | null; kind?: string }>>([])
@@ -141,7 +142,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
     useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts, more: async () => {} }),
   },
   '@/components/compute/starts/hosted': {
-    useHostedWorkflows: () => ({ items: ref([{ automation_id: 'A1', name: 'Share checked reads', spec: { triggers: [] } }]), failed: ref([]), loaded: ref(true) }),
+    useHostedWorkflows: () => ({ items: ref([{ automation_id: 'A1', name: 'Share checked reads', spec: { triggers: flowTriggers } }]), failed: ref([]), loaded: ref(true) }),
   },
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena Fischer' : null) }, want: async () => {} }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
@@ -783,6 +784,19 @@ describe('starts of workflows in the run list', () => {
     await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined))
     expect(push).toHaveBeenLastCalledWith({ name: 'workflow-start', params: { startId: 'F1' }, query: { node: 'node-3' } })
     mounted.app.unmount()
+  })
+
+  it('names the schedule of a start only where its workflow has exactly one', async () => {
+    const at = (time: string) => ({ kind: 'schedule', every: 'day', at: time, zone: 'UTC' })
+    startItems.value = [start('F1', 'succeeded', { trigger_kind: 'schedule', trigger_event: { kind: 'schedule', at: created } })]
+    for (const [triggers, named] of [[[at('06:00'), at('10:00')], false], [[at('06:00')], true]] as const) {
+      flowTriggers.splice(0, flowTriggers.length, ...triggers)
+      const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+      await flush()
+      expect(startRows(mounted.root)[0]!.includes('06:00')).toBe(named)
+      mounted.app.unmount()
+    }
+    flowTriggers.length = 0
   })
 
   it('keeps a rejected start apart from failed ones in the filter and the figures', async () => {

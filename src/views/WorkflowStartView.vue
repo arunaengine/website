@@ -54,8 +54,9 @@ const flags = computed(() => (run.value ? features(run.value.group_id, nodeId.va
 const pill = computed(() => (run.value ? runState(run.value) : null))
 const cancellable = computed(() => Boolean(run.value && mayCancelRun(run.value, rights.value)))
 const resumable = computed(() => Boolean(run.value && mayResumeRun(run.value, rights.value, flags.value)))
-const schedule = computed(() => automation.value?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
-const started = computed(() => (run.value ? startedText(run.value, new Date(now.value), names, schedule.value) : ''))
+const schedules = computed(() => automation.value?.spec.triggers.filter((trigger) => trigger.kind === 'schedule') ?? [])
+// A run does not say which schedule started it, so one of several is not named.
+const started = computed(() => (run.value ? startedText(run.value, new Date(now.value), names, schedules.value.length === 1 ? schedules.value[0] : undefined) : ''))
 // What a start by hand was asked to process, labeled as the launch page labels it.
 const valueSchemas = useValueSchemas()
 watch(automation, (found) => found && void valueSchemas.read(found.spec), { immediate: true })

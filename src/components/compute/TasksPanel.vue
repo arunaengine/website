@@ -306,7 +306,11 @@ const startNow = new Date()
 const { names: startNames, want: wantNames } = useStartNames()
 watch(() => starts.items.value, (found) => void wantNames(found.map((run) => (run.trigger_event?.kind === 'manual' ? run.trigger_event.actor : null)), []))
 watch(() => placedWorkflowRuns.value.map((run) => run.created_by ?? '').join(), () => void wantNames(placedWorkflowRuns.value.map((run) => run.created_by), []))
-const startText = (run: HeldStart) => startedText(run, startNow, startNames, hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
+// A run does not say which schedule started it, so one of several is not named.
+function startText(run: HeldStart): string {
+  const schedules = hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)?.spec.triggers.filter((trigger) => trigger.kind === 'schedule') ?? []
+  return startedText(run, startNow, startNames, schedules.length === 1 ? schedules[0] : undefined)
+}
 function startDuration(run: HeldStart): string {
   if (run.state === 'skipped') return ''
   const begin = Date.parse(run.created_at)

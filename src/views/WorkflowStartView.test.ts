@@ -166,6 +166,18 @@ describe('the run page of a start', () => {
     expect(content(root)).toContain('Stop requested. Awaiting confirmation')
   })
 
+  it('names the schedule only where the workflow has exactly one', async () => {
+    const at = (time: string) => ({ kind: 'schedule', every: 'day', at: time, zone: 'UTC' })
+    api.getAutomationRun.mockResolvedValue(firing('F1', 'running', [stage('review', 'running')], { trigger_kind: 'schedule', trigger_event: { kind: 'schedule', at: '2026-12-01T10:00:00Z' } }))
+    api.getAutomation.mockResolvedValue({ ...flow, spec: { ...flow.spec, triggers: [at('06:00'), at('10:00')] } })
+    const two = await open()
+    expect(content(two)).toContain('Started by its schedule')
+    expect(content(two)).not.toContain('06:00')
+    mounted?.app.unmount()
+    api.getAutomation.mockResolvedValue({ ...flow, spec: { ...flow.spec, triggers: [at('06:00')] } })
+    expect(content(await open())).toContain('06:00')
+  })
+
   it('resumes a failed run from its failed steps', async () => {
     api.getAutomationRun.mockResolvedValue(firing('F1', 'failed', [stage('review', 'failed')]))
     api.resumeAutomationRun.mockResolvedValue(firing('F1', 'running', [stage('review', 'running')]))
