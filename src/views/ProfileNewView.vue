@@ -537,7 +537,8 @@ async function submit() {
           </ul>
         </div>
       </div>
-      <div :class="step === 1 ? 'space-y-4 p-5' : ''">
+      <!-- What is typed while it publishes would be lost, so the form is closed until then. -->
+      <div :class="step === 1 ? 'space-y-4 p-5' : ''" :inert="publishing || submitted">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"

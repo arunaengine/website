@@ -11,6 +11,7 @@ import {
   moduleDefault,
   mountApp,
   typeValue,
+  type HostNode,
 } from '@/test/clientRender'
 
 // The view builds its draft with the real composable, so the composable's own
@@ -472,6 +473,31 @@ describe('ProfileNewView create', () => {
     await click(button(mounted.root, 'Publish and make folder public'))
     await flush()
     expect(publishProfileArtifacts.mock.calls[0]![3]).toEqual({ bucket: 'profiles-group-1', prefix: 'Fielddata/rules' })
+    mounted.app.unmount()
+  })
+
+  it('takes no change while it publishes, in any step, and opens again when that fails', async () => {
+    const mounted = await mountApp(ProfileNewView)
+    const locked = (node: HostNode | null): boolean => Boolean(node && (node.props.inert || locked(node.parent)))
+    const description = () => input(mounted.root, 'data-field', 'description')
+    await fillBasics(mounted.root)
+    expect(locked(description())).toBe(false)
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    let refuse: (error: Error) => void = () => {}
+    createMetadata.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+    // The click ends only with the answer of the node.
+    void click(button(mounted.root, 'Publish to group'))
+    await flush()
+    await click(button(mounted.root, 'Back'))
+    expect(locked(button(mounted.root, 'Add entity rule'))).toBe(true)
+    await click(button(mounted.root, 'Back'))
+    expect(locked(description())).toBe(true)
+    refuse(new Error('The node did not answer.'))
+    await flush()
+    await flush()
+    expect(locked(description())).toBe(false)
+    expect(description().value).toBe('What this profile requires.')
     mounted.app.unmount()
   })
 
