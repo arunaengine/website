@@ -476,6 +476,16 @@ describe('ProfileNewView create', () => {
     mounted.app.unmount()
   })
 
+  it('names the usual folder when nothing of the typed one can be used', async () => {
+    const mounted = await mountApp(ProfileNewView)
+    await fillPublic(mounted.root)
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), 'ÄÖ')
+    expect(content(mounted.root)).toMatch(/files outside this folder.*profiles\/[a-z-]+\//s)
+    mounted.app.unmount()
+  })
+
   it('takes no change while it publishes, in any step, and opens again when that fails', async () => {
     const mounted = await mountApp(ProfileNewView)
     const locked = (node: HostNode | null): boolean => Boolean(node && (node.props.inert || locked(node.parent)))

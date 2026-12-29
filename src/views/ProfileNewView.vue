@@ -623,7 +623,7 @@ async function submit() {
         <Notice v-if="!publishBlocked" tone="warning" class="mt-4">
           <p class="font-medium">Every file in this {{ wholeBucketPublic ? 'bucket becomes public, including files outside this folder' : 'folder becomes public' }}</p>
           <!-- The bucket stands in its field; the folder is named as it will be written. -->
-          <p v-if="!wholeBucketPublic" class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
+          <p v-if="!wholeBucketPublic || destFolder !== destPrefix.trim()" class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
         </Notice>
         </template>
       </section>
