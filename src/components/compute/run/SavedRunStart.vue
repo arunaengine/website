@@ -83,8 +83,6 @@ watch([resultsBucket, resultsFolder], ([bucket, folder]) => {
 })
 // A linked results folder fills the same fields, so they always show where the results go.
 function chooseHome(bucket: string, folder: string) {
-  // Only folders of the connected node are offered.
-  if (localNodeId.value) rememberResults({ bucket, nodeId: localNodeId.value, groupId: groupId.value })
   resultsBucket.value = bucket
   resultsFolder.value = folder
   chooseResults(bucket, folder)

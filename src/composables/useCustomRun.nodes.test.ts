@@ -87,6 +87,11 @@ describe('run buckets', () => {
     await vi.waitFor(() => expect(searchBuckets.mock.calls.length).toBeGreaterThan(reads))
     await vi.waitFor(() => expect(store.bucketsLoading.value).toBe(false))
     expect(store.stagingNode.value).toBe('node-2')
+    // The results can go to a bucket of that name on another node, and the script stays where it is.
+    expect(store.resultsNode('shared')).toBe('node-2')
+    store.rememberResults({ bucket: 'shared', nodeId: 'node-1', groupId: 'g1' })
+    expect(store.resultsNode('shared')).toBeNull()
+    expect(store.stagingNode.value).toBe('node-2')
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))
@@ -148,10 +153,15 @@ describe('run buckets', () => {
     expect(store.inputs.value).toHaveLength((before[0] as number) - 1)
     expect(store.scriptPath.value).toBe('/work/b.py')
 
-    // Another group brings its own buckets only.
+    // Another group brings its own buckets only, also where the list has more pages.
+    store.rememberResults({ bucket: 'far', nodeId: 'node-2', groupId: 'g1' })
+    store.outputRows.value = [{ path: '/work/out', bucket: 'far', key: 'out', keyTouched: true }]
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'other', node_id: 'node-1', group_id: 'g2' }], nodes_failed: 0, next_cursor: 'more' } as never)
     store.groupId.value = 'g2'
     await vi.waitFor(() => expect(store.stagingBucket.value).toBe('other'))
     expect(store.buckets.value).toEqual(['other'])
+    await vi.waitFor(() => expect(store.outputRows.value[0]!.bucket).toBe('other'))
+    expect(store.resultsNode('far')).toBeUndefined()
     scope.stop()
   })
 

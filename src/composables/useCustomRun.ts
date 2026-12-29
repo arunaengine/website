@@ -713,7 +713,7 @@ function createStore(deps: CustomRunDeps) {
   const bucketNodes = ref(new Map<string, string | null>())
   // The chosen ones alone: the list can be read again at any time, which must not move a bucket to another node.
   const chosenNodes = new Map<string, string | null>()
-  // Those of the results of a saved run, whose script can use a bucket of the same name elsewhere.
+  // Those chosen for the results alone, as the script can use a bucket of the same name elsewhere.
   const resultsNodes = new Map<string, string | null>()
   const buckets = computed(() => [...bucketNodes.value.keys()])
   const bucketsLoading = ref(false)
@@ -755,15 +755,14 @@ function createStore(deps: CustomRunDeps) {
     bucketNodes.value = new Map([...bucketNodes.value, ...chosenNodes])
   }
   function rememberResults(choice: { bucket: string; nodeId: string; groupId: string }) {
-    rememberBucket(choice)
-    if (choice.groupId === groupId.value) resultsNodes.set(choice.bucket, chosenNodes.get(choice.bucket) ?? null)
+    if (choice.groupId === groupId.value) resultsNodes.set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
   }
   /** The node chosen for a results bucket: null is the connected node, undefined when none was chosen. */
   const resultsNode = (bucket: string) => (resultsNodes.has(bucket) ? resultsNodes : chosenNodes).get(bucket)
   // A switch to another group keeps no bucket of the group before it: the results bucket is
   // picked again, and each capture into an old bucket moves to it, or has no bucket when none fits.
   watch(groupId, async (group, before) => {
-    const previous = new Set(buckets.value)
+    const previous = new Set([...buckets.value, ...resultsNodes.keys()])
     chosenNodes.clear()
     resultsNodes.clear()
     await loadBuckets()
