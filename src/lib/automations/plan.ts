@@ -146,15 +146,19 @@ export interface SpecContext {
   ownVersion: number
   hasOwn: boolean
   pathOf: PathOf
+  /** Whether the person chose the node of a bucket here; `pathOf` can also take the only one it knows. */
+  picked?: (bucket: string) => boolean
   /** Scope entries stored before; they stay beside what the steps need. */
   kept?: Pick<AutomationSpec['scope'], 'metadata' | 'secrets'> & Partial<Pick<AutomationSpec['scope'], 'read' | 'write'> & Pick<AutomationSpec, 'triggers'>>
 }
 
 /** A scope path below its node: the bucket and the pattern inside it; empty for the group's own path. */
 const placeOf = (path: string) => path.split('/').slice(NODE_PARTS).join('/')
-/** `pathOf`, or the node of a stored path for a bucket whose node is not known here: of this folder first. */
-const placedBy = (pathOf: PathOf, stored: string[] = []): PathOf => (bucket, prefix) => {
-  const place = stored.find((path) => placeOf(path) === `${bucket}/${prefix}**`) ?? stored.find((path) => bucket && placeOf(path).split('/')[0] === bucket)
+/** `pathOf` for a bucket whose node was chosen here, else the stored path of the folder, else what is known of the bucket. */
+const placedBy = ({ pathOf, picked }: SpecContext, stored: string[] = []): PathOf => (bucket, prefix) => {
+  const same = stored.find((path) => placeOf(path) === `${bucket}/${prefix}**`)
+  if (same && !picked?.(bucket)) return same
+  const place = stored.find((path) => bucket && placeOf(path).split('/')[0] === bucket)
   return pathOf(bucket, prefix) ?? (place ? `${place.split('/').slice(0, NODE_PARTS + 1).join('/')}/${prefix}**` : null)
 }
 
@@ -182,8 +186,8 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
     if ((next.kind === 'copy' || next.kind === 'dataset') && next.from_stage === OWN) next.from_stage = context.hasOwn ? ownName : ''
     stages.push(next)
   }
-  const readOf = placedBy(context.pathOf, context.kept?.read)
-  const writeOf = placedBy(context.pathOf, context.kept?.write)
+  const readOf = placedBy(context, context.kept?.read)
+  const writeOf = placedBy(context, context.kept?.write)
   const stored = context.kept?.read ?? []
   const folder = (trigger: AutomationTrigger) => (trigger.kind === 'data_uploaded' ? [`${trigger.bucket}/${trigger.prefix ?? ''}**`] : [])
   // A stored path that no stored trigger explains is what the runs read, so it stays while there is a run.
@@ -191,10 +195,9 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   const others = stages.some((stage) => stage.kind === 'run') ? stored.filter((path) => !watched.includes(placeOf(path))) : []
   const read = [...plan.triggers.flatMap((trigger) => {
     if (trigger.kind !== 'data_uploaded') return []
-    const path = readOf(trigger.bucket, trigger.prefix ?? '')
-    // The folder can be watched on several nodes; only a node chosen anew replaces them.
-    const same = stored.filter((entry) => folder(trigger).includes(placeOf(entry)))
-    return path !== null && same.includes(path) ? same : [path]
+    // A folder watched before can lie on several nodes, which stay until a node is chosen anew.
+    const same = watched.includes(folder(trigger)[0]!) && !context.picked?.(trigger.bucket) ? stored.filter((path) => folder(trigger).includes(placeOf(path))) : []
+    return same.length ? same : [context.pathOf(trigger.bucket, trigger.prefix ?? '') ?? readOf(trigger.bucket, trigger.prefix ?? '')]
   }), ...others]
   const write = stages.flatMap((stage) => {
     if (stage.kind === 'run') return runPaths(writeOf, stage.output_bucket ?? '', stage.output_prefix ?? '')

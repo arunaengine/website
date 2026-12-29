@@ -235,6 +235,8 @@ export interface StudioOptions {
   outer?: Readonly<Ref<boolean>>
   /** Where scope paths of a bucket point; the page knows the buckets and their nodes. */
   pathOf?: () => PathOf
+  /** Whether a form chose the node of a bucket. */
+  picked?: (bucket: string) => boolean
 }
 
 /** The node that hosts a workflow's automation: the first realm node whose list of the group has it. */
@@ -949,6 +951,7 @@ export function useWorkflowStudio(options: StudioOptions) {
         ownVersion: sendTools ? (pinned.value ?? 0) : sentPlan.own.version ?? pinned.value ?? Number(baseVersion.value ?? 0),
         hasOwn: tools,
         pathOf: options.pathOf?.() ?? (() => null),
+        picked: options.picked,
         kept: storedScope.value,
       })
       const identity = { name: wanted, description: description.value.trim() }

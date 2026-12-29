@@ -128,7 +128,9 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
     if (!node || !realmId.value) return null
     return `/${realmId.value}/g/${groupId.value}/data/${node}/${bucket}/${prefix}**`
   })
+  /** Whether a form chose the node of the bucket, which a list that shows only one node does not. */
+  const picked = (bucket: string) => chosen.has(bucket)
   const workflowName = (id: string) => workflows.value.find((entry) => entry.workflow_id === id)?.name ?? null
 
-  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, nodeOf, host, hostBuckets, remember, find, workflowName, reload: load }
+  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, picked, nodeOf, host, hostBuckets, remember, find, workflowName, reload: load }
 }

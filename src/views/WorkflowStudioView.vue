@@ -102,7 +102,7 @@ const automationId = () => param('automationId')
 const groupId = ref('')
 const choices = useStudioChoices(groupId, () => query('node'))
 const outerShown = ref(false)
-const studio = useWorkflowStudio({ outer: outerShown, workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value })
+const studio = useWorkflowStudio({ outer: outerShown, workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value, picked: (bucket) => choices.picked(bucket) })
 
 // A new workflow starts in the active group when the caller may write there.
 watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
@@ -496,6 +496,7 @@ const nextScope = computed(() => specFrom(plan.value, {
   ownVersion: plan.value.own.version ?? studio.pinned.value ?? 0,
   hasOwn: studio.hasTools.value,
   pathOf: choices.pathOf.value,
+  picked: choices.picked,
   kept: studio.storedScope.value,
 }).scope as AutomationScope)
 const ownLine = computed(() => {

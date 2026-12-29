@@ -134,6 +134,13 @@ describe('the plan of a stored workflow', () => {
     const timed = { ...kept, triggers: [{ kind: 'manual' as const }, { kind: 'data_uploaded' as const, bucket: 'in', prefix: '' }], read: [wide, ...twice] }
     plan.triggers = timed.triggers
     expect(specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept: timed }).scope!.read).toEqual([...twice, wide])
+    // A list that shows the bucket on one node only is no choice of that node; a choice in a form is.
+    const third = [`${node}/in/**`, '/realm/g/group/data/third/in/**']
+    const watching = { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept: { ...timed, read: third } }
+    expect(specFrom(plan, watching).scope!.read).toEqual(third)
+    expect(specFrom(plan, { ...watching, picked: () => true }).scope!.read).toEqual(['/realm/g/group/data/node/in/**'])
+    // What a removed run read does not come back with a new trigger on the same folder.
+    expect(specFrom(plan, { ...watching, hasOwn: false, kept: { ...timed, triggers: [], read: third } }).scope!.read).toEqual(['/realm/g/group/data/node/in/**'])
     plan.triggers = [{ kind: 'data_uploaded', bucket: 'lost', prefix: 'raw/' }]
     // Without a run nothing reads them any more.
     expect(specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: false, pathOf, kept }).scope!.read).toEqual([`${node}/lost/raw/**`])
