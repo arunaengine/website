@@ -476,6 +476,30 @@ describe('folder filters', () => {
     mounted.app.unmount()
   })
 
+  it('lists given up uploads under Failed', async () => {
+    const failed = ['error', 'local_new', 'local_changed', 'local_deleted']
+    entries.mockImplementation((async (_folder: string, asked: { state: string }) => ({
+      entries: [entry({ path: `notes/${asked.state}.md`, state: (asked.state || 'in_sync') as FolderEntry['state'] })],
+      next_cursor: null,
+    })) as never)
+    transfers.value = [
+      DeviceApi.readTransfer({ id: 't1', folder_id: 'f1', path: 'notes/local_changed.md', state: 'failed' }, 'upload'),
+      DeviceApi.readTransfer({ id: 't2', folder_id: 'f1', path: 'notes/local_new.md', state: 'retrying' }, 'upload'),
+    ]
+    const mounted = await mount()
+    entries.mockClear()
+    await click(button(mounted.root, 'Failed 2'))
+    await flush()
+
+    const states = entries.mock.calls.map((call) => (call as unknown as [string, { state: string }])[1].state)
+    expect(states).toEqual(failed)
+    const shown = nodes(mounted.root).filter((node) => node.tag === 'li').map(content)
+    expect(shown).toHaveLength(2)
+    expect(shown.join()).toContain('notes/error.md')
+    expect(shown.join()).toContain('notes/local_changed.md')
+    mounted.app.unmount()
+  })
+
   it('names a change that stays here in a folder that sends nothing', async () => {
     folder.mode = 'download_only'
     entries.mockResolvedValue({ entries: [entry({ path: 'notes/new.md', state: 'local_changed' })], next_cursor: null })

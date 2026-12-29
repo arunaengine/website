@@ -96,7 +96,7 @@ const FILTERS: Array<{ value: string; label: string; states: Array<EntryState | 
   { value: 'sending', label: 'Sending', states: ['local_new', 'local_changed', 'local_deleted'], count: (c) => c.uploading },
   { value: 'receiving', label: 'Receiving', states: ['remote_new', 'remote_changed'] },
   { value: 'needs', label: 'Needs you', states: ['conflict', 'pending_replace', 'remote_deleted'], count: needsYouCount },
-  { value: 'failed', label: 'Failed', states: ['error'], count: (c) => c.errors },
+  { value: 'failed', label: 'Failed', states: ['error', 'local_new', 'local_changed', 'local_deleted'], count: (c) => c.errors + failedUploads.value },
 ]
 
 const chips = computed(() =>
@@ -111,7 +111,15 @@ const filterStates = computed<Array<EntryState | ''>>(
 )
 const hasMore = computed(() => filterStates.value.some((state) => cursors.value[state]))
 
-const visible = computed(() => orderEntries(rows.value, movingByPath.value))
+// A given up upload keeps the state of its file, so Failed picks it out of the changed files.
+const visible = computed(() =>
+  orderEntries(
+    filter.value === 'failed'
+      ? rows.value.filter((row) => row.state === 'error' || stuckByPath.value.get(row.path)?.state === 'failed')
+      : rows.value,
+    movingByPath.value,
+  ),
+)
 
 // A file the node is moving right now shows its progress.
 const movingByPath = computed(
