@@ -9,6 +9,7 @@ import {
   changeKind,
   customPropertyKey,
   displayName,
+  entityName,
   findEntity,
   fromRoCrate,
   linkProperties,
@@ -157,6 +158,12 @@ describe('crate draft', () => {
 
     expect(toRoCrate(draft)).toEqual(crate)
     expect(displayName(draft.entities[1])).toBe('Ada Lovelace')
+    // A name with a language has no row, so it is kept aside, and still names the entity.
+    const german = { '@value': 'Bodenproben', '@language': 'de' }
+    for (const name of [german, [german, { '@value': 'Soil samples', '@language': 'en' }]]) {
+      const root = fromRoCrate({ '@graph': [{ '@id': './', '@type': 'Dataset', name }] }).entities[0]
+      expect([displayName(root), entityName(root)]).toEqual(['Bodenproben', 'Bodenproben'])
+    }
   })
 
   it('keeps a profile declared on the metadata descriptor', () => {

@@ -108,19 +108,27 @@ export function findEntity(draft: CrateDraft, id: string): DraftEntity | undefin
   return draft.entities.find((entity) => entity.id === id)
 }
 
+/** The first text of a property, also of a value with a language, which has no row. */
+function firstText(entity: DraftEntity | undefined, property: string): string {
+  const typed = entity?.properties[property]?.[0]?.value.trim()
+  if (typed) return typed
+  const kept = keptValues(entity, property).map((value) => (isRecord(value) ? value['@value'] : value))
+  return kept.find((value): value is string => typeof value === 'string' && Boolean(value.trim()))?.trim() ?? ''
+}
+
 /** Name, else a given/family name pair, else the raw identifier; a dataset without a name says so. */
 export function displayName(entity: DraftEntity | undefined): string {
   if (!entity) return ''
-  const first = (property: string) => entity.properties[property]?.[0]?.value.trim() ?? ''
+  const first = (property: string) => firstText(entity, property)
   const name = first('name')
   if (name) return name
   const person = [first('givenName'), first('familyName')].filter(Boolean).join(' ')
   return person || (entity.id === './' ? 'Unnamed dataset' : entity.id)
 }
 
-/** The name someone typed, without the identifier fallback of displayName. */
+/** The name someone gave, without the identifier fallback of displayName. */
 export function entityName(entity: DraftEntity | undefined): string {
-  return entity?.properties.name?.[0]?.value.trim() ?? ''
+  return firstText(entity, 'name')
 }
 
 /** The form names are compared in: trimmed, casefolded, one space between words. */
