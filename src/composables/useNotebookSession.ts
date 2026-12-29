@@ -560,25 +560,26 @@ export function createNotebookSession(notebook: NotebookStore) {
   }
 
   /** Sends the cells in order; the node keeps the queue. */
-  async function runCells(cells: { id: string; source: string }[]): Promise<void> {
+  async function runCells(cells: { id: string; source: string }[]): Promise<string | null> {
     const documentActive = current()
     const request = ++runGeneration
     const active = () => documentActive() && request === runGeneration
     for (const [index, cell] of cells.entries()) {
-      if (!active()) return
+      if (!active()) return null
       let cause = await sendCell(cell.id, cell.source)
-      if (!active()) return
+      if (!active()) return null
       if (cause && isRateLimited(cause)) {
         const wait = cause instanceof ApiError ? (cause.retryAfter ?? RATE_LIMIT_WAIT_MS) : RATE_LIMIT_WAIT_MS
         await new Promise((resolve) => setTimeout(resolve, wait))
-        if (!active()) return
+        if (!active()) return null
         cause = await sendCell(cell.id, cell.source)
-        if (!active()) return
+        if (!active()) return null
       }
       if (!cause) continue
       error.value = `The run stopped at cell ${index + 1}: ${errorMessage(cause)}`
-      return
+      return error.value
     }
+    return null
   }
 
   function detach(): void {

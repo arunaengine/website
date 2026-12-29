@@ -893,10 +893,11 @@ describe('createNotebookSession', () => {
       .mockResolvedValueOnce({ cell_id: first.id, position: 0 })
       .mockRejectedValueOnce(new ApiError(409, 'session_ended', 'session_ended'))
 
-    await store.runCells(
+    const stopped = await store.runCells(
       [first, second, third].map((cell) => ({ id: cell.id, source: cell.source })),
     )
 
+    expect(stopped).toBe(store.error.value)
     expect(session.runSessionCell).toHaveBeenCalledTimes(2)
     expect(store.error.value).toContain('stopped at cell 2')
     scope.stop()

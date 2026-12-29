@@ -105,9 +105,7 @@ export function createNotebookBridge(
       const code = notebook.cells.value.filter((cell) => cell.cell_type === 'code')
       if (!code.length) return 'The notebook has no code cell.'
       // As Run all of the toolbar: sent in order, and the node keeps the queue.
-      const before = session.error.value
-      await session.runCells(code.map((cell) => ({ id: cell.id, source: cell.source })))
-      return session.error.value && session.error.value !== before ? session.error.value : null
+      return session.runCells(code.map((cell) => ({ id: cell.id, source: cell.source })))
     },
     clearOutputs: (cellId) => {
       const refused = writeRefusal()

@@ -24,7 +24,7 @@ function doubles(options: { live?: boolean } = {}) {
     if (cell) cell.source = source
   })
   const runCell = vi.fn(async () => true)
-  const runCells = vi.fn(async () => {})
+  const runCells = vi.fn(async (): Promise<string | null> => null)
   const clearOutputs = vi.fn((id: string) => {
     const cell = cells.value.find((entry) => entry.id === id)
     if (cell) cell.outputs = []
@@ -149,6 +149,13 @@ describe('createNotebookBridge', () => {
     const { bridge, runCells, code } = doubles({ live: true })
     expect(await bridge.runAllCells()).toBeNull()
     expect(runCells).toHaveBeenCalledWith([{ id: code.id, source: 'print(1)' }])
+  })
+
+  it('says again that a run stopped when the error is the same as before', async () => {
+    const { bridge, runCells, session } = doubles({ live: true })
+    session.error.value = 'The run stopped at cell 1: refused'
+    runCells.mockResolvedValue('The run stopped at cell 1: refused')
+    expect(await bridge.runAllCells()).toBe('The run stopped at cell 1: refused')
   })
 
   it('clears the outputs of one cell or of all, never of a running cell', () => {
