@@ -25,18 +25,23 @@ const { apiBaseUrl, authToken } = useAruna()
 const { identity, loaded, status } = useDeviceStatus()
 const { realm: realmInfo } = useRealm()
 
+const nodeId = computed(() => identity.value?.nodeId ?? status.value?.nodeId ?? null)
+// A failed node cannot name itself, so only its data goes, or this computer could never be set up
+// again. The realm keeps the entry.
+const entryStays = computed(() =>
+  Boolean(status.value?.enrolled && !status.value.realmMismatch && status.value.state === 'error' && !nodeId.value),
+)
+
 const canWipe = computed(() => wipeInput.value.trim().toLowerCase() === WIPE_PHRASE)
 
 async function evictRealmDevice(): Promise<void> {
   if (!loaded.value || !status.value) throw new Error('Device status is unavailable. Retry before wiping.')
   // A recreated realm never held this device, and the stopped local node cannot name itself.
   if (!status.value.enrolled || status.value.realmMismatch) return
-  const nodeId = identity.value?.nodeId ?? status.value.nodeId
-  // A failed node cannot name itself, and without its data gone this computer cannot be set up again.
-  if (!nodeId && status.value.state === 'error') return
-  if (!nodeId) throw new Error('The realm could not identify this device. Retry when it is reachable.')
+  if (entryStays.value) return
+  if (!nodeId.value) throw new Error('The realm could not identify this device. Retry when it is reachable.')
   try {
-    await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(nodeId)}`, { method: 'DELETE' }, {
+    await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(nodeId.value)}`, { method: 'DELETE' }, {
       baseUrl: apiBaseUrl.value,
       token: authToken.value,
     })
@@ -68,7 +73,7 @@ async function wipe(): Promise<void> {
     <p class="text-xs leading-relaxed text-muted-foreground">
       Takes this computer out of {{ realmInfo.name }} and deletes the data Aruna keeps here. Data that exists only on
       this computer is lost, and your folder links disappear. Files in your linked folders stay on disk. To use
-      another realm, remove this computer first.
+      another realm, remove this computer first.<template v-if="entryStays"> Then remove the old entry under Settings, Devices.</template>
     </p>
     <Button v-if="!armed" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="armed = true">
       <Trash2 class="h-3.5 w-3.5" /> Remove this computer…

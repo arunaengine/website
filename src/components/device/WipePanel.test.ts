@@ -75,6 +75,7 @@ describe('WipePanel', () => {
     expect(content(mounted.root)).toContain('Takes this computer out of Test realm')
     expect(content(mounted.root)).toContain('Data that exists only on this computer is lost')
     expect(content(mounted.root)).toContain('folder links disappear')
+    expect(content(mounted.root)).not.toContain('old entry')
     expect(() => element(mounted.root, (node) => node.tag === 'input')).toThrow()
     await click(button(mounted.root, 'Remove this computer…'))
     await click(button(mounted.root, 'Remove this computer'))
@@ -108,6 +109,7 @@ describe('WipePanel', () => {
     status.value = { enrolled: true, nodeId: null, state: 'error' }
     const mounted = await confirmWipe()
 
+    expect(content(mounted.root)).toContain('remove this computer first. Then remove the old entry under Settings, Devices.')
     expect(apiRequest).not.toHaveBeenCalled()
     expect(calls).toEqual(['local'])
     expect(mounted.errors).toEqual([])
