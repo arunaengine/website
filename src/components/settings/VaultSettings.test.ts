@@ -176,6 +176,17 @@ describe('VaultSettings', () => {
     expect(() => button(root, 'Lock')).toThrow()
   })
 
+  it('offers the reset while the vault is locked, for a passphrase that is lost', async () => {
+    state.value = 'locked'
+    const { root } = await mountApp(VaultSettings)
+
+    await click(button(root, 'Reset'))
+    expect(content(dialog(root))).toContain('that only you can open stay locked for good')
+    await click(element(dialog(root), (node) => node.tag === 'button' && node.props.variant === 'destructive'))
+
+    expect(reset).toHaveBeenCalledOnce()
+  })
+
   it('locks the keys from the unlocked view', async () => {
     const { root } = await mountApp(VaultSettings)
     expect(content(root)).toContain('Unlocked')

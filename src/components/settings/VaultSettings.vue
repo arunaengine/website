@@ -129,6 +129,10 @@ async function confirmReset() {
           Unlock to use saved keys and secrets
         </p>
         <VaultUnlockForm class="mt-3" />
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4">
+          <p class="text-xs text-muted-foreground">Without the passphrase and the recovery code, only a reset helps</p>
+          <Button variant="ghost" size="sm" class="text-destructive" @click="openReset">Reset</Button>
+        </div>
       </template>
       <template v-else>
       <div class="flex flex-wrap items-center gap-3">
@@ -223,7 +227,8 @@ async function confirmReset() {
           <DialogDescription>
             This deletes the sealed vault from this node. Every provider key, key pair and vault secret kept there
             is lost, in every browser, and the recovery code stops working. Keys in this browser session and a
-            ChatGPT sign-in are kept. My secrets stay.
+            ChatGPT sign-in are kept. My secrets stay. Buckets that are locked now and that only you can open stay
+            locked for good.
           </DialogDescription>
         </DialogHeader>
         <Notice v-if="failure" tone="error">{{ failure }}</Notice>
