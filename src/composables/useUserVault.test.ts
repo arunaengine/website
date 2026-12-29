@@ -39,7 +39,7 @@ const deleteVault = vi.fn(async () => {
   node.heads = []
 })
 // The key directory, newest record first.
-const directory: { key_id: string; public_key: string; has_recovery: boolean }[] = []
+const directory: { key_id: string; public_key: string; has_recovery: boolean; created_at?: string }[] = []
 const listUserKeys = vi.fn(async (userId: string) => {
   if (!userId.startsWith('u-1')) throw refused(400, 'wrong user')
   return { keys: [...directory] }
@@ -427,6 +427,34 @@ describe('useUserVault', () => {
 
     await vi.waitFor(() => expect(restarted.vault.ownKey.value).toBe('mismatch'))
     expect(publishUserKey).toHaveBeenCalledTimes(1)
+  })
+
+  it('publishes the key of a vault that was set up again after a reset', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    await vault.reset()
+
+    await vault.create('new horse battery', false)
+
+    const saved = Crypto.parseVaultPayload(node.heads[0].payload)
+    expect(directory[0].public_key).toBe(Crypto.activeKeypair(saved.keys)?.public)
+    expect(vault.ownKey.value).toBe('matches')
+  })
+
+  it('publishes that key at the next start when it failed before', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    directory[0].created_at = '2026-10-01T00:00:00Z'
+    await vault.reset()
+    publishUserKey.mockRejectedValueOnce(refused(503, 'vault_unavailable'))
+    await vault.create('new horse battery', false)
+    expect(vault.ownKey.value).toBe('unavailable')
+
+    const restarted = await boot()
+
+    await vi.waitFor(() => expect(restarted.vault.ownKey.value).toBe('matches'))
+    const saved = Crypto.parseVaultPayload(node.heads[0].payload)
+    expect(directory[0].public_key).toBe(Crypto.activeKeypair(saved.keys)?.public)
   })
 
   it('publishes again after a rotation, and when the directory holds an older own key', async () => {

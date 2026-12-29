@@ -408,9 +408,9 @@ async function putPayload(next: VaultPayload, run: number, target = writeTarget(
 /**
  * Compares the newest key in the directory with this vault's active keypair, opened
  * so its public key is known to match the private key. Publishes the active key when
- * the directory holds none or an older key of this vault.
+ * the directory holds none, an older key of this vault, or a key of the vault before a reset.
  */
-async function checkOwnKey(run: number) {
+async function checkOwnKey(run: number, created: boolean) {
   const current = payload
   const key = masterKey
   const active = current && activeKeypair(current.keys)
@@ -430,7 +430,8 @@ async function checkOwnKey(run: number) {
       ownKey.value = 'matches'
       return
     }
-    if (newest && !current.keys.some((entry) => entry.public === newest.public_key)) {
+    const known = newest && current.keys.some((entry) => entry.public === newest.public_key)
+    if (newest && !known && !created && !(Date.parse(active.created_at) > Date.parse(newest.created_at))) {
       ownKey.value = 'mismatch'
       return
     }
@@ -442,8 +443,8 @@ async function checkOwnKey(run: number) {
 }
 
 /** One directory check at a time, so two callers never publish the same key twice. */
-function checkOnce(run: number): Promise<void> {
-  const check = keyCheck ?? checkOwnKey(run).finally(() => {
+function checkOnce(run: number, created = false): Promise<void> {
+  const check = keyCheck ?? checkOwnKey(run, created).finally(() => {
     if (keyCheck === check) keyCheck = null
   })
   keyCheck = check
@@ -451,7 +452,7 @@ function checkOnce(run: number): Promise<void> {
 }
 
 /** Adds a keypair when the vault has none, saves it with any merge, then checks the directory. */
-async function finishUnlock(run: number, saveDue: boolean) {
+async function finishUnlock(run: number, saveDue: boolean, created = false) {
   if (payload && masterKey && !activeKeypair(payload.keys)) {
     const keys = await rotateKeypair(masterKey, payload.keys)
     if (run !== generation || !payload) return
@@ -459,7 +460,7 @@ async function finishUnlock(run: number, saveDue: boolean) {
     saveDue = true
   }
   if (saveDue) await saveMerge(run)
-  if (run === generation) await checkOnce(run)
+  if (run === generation) await checkOnce(run, created)
 }
 
 /** Saves a merge once; when that fails the next save carries the merge. */
@@ -666,7 +667,7 @@ async function create(passphrase: string, withRecovery: boolean): Promise<string
   if (noticeState(scope) === 'pending') dismissRecreateNotice()
   await rememberKey(scope, created.masterKey)
   announce(scope, 'created')
-  await finishUnlock(run, false)
+  await finishUnlock(run, false, true)
   return created.recoveryCode
 }
 
