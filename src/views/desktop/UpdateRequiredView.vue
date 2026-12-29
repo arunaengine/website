@@ -180,7 +180,8 @@ async function quit(): Promise<void> {
       <div>
         <h1 class="font-display text-lg font-semibold text-foreground">Aruna Desktop needs an update</h1>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {{ lead }} They have to match to work together. Your files and your linked folders are safe.
+          {{ lead }} They have to match to work together. The files in your linked folders stay on this computer.
+          You may have to link the folders again. Changes that were not sent to Aruna yet can be lost.
         </p>
       </div>
 
