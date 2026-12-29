@@ -470,6 +470,19 @@ describe('PropertyRow', () => {
     mounted.app.unmount()
   })
 
+  it('writes what is typed as a link where the profile asks for one outside the dataset', async () => {
+    const rule = { ...licenseRule({ kind: 'entity', entitySources: ['existing-external'] }), label: 'Author', valueName: 'author', propertyUri: 'http://schema.org/author' }
+    const ror = 'https://ror.org/03yrm5c26'
+    const seededRow = Editor.addValue(seeded(), './', 'author', { kind: 'url', value: '' })
+    for (const [draft, asked, written] of [[seededRow, rule, { '@id': ror }], [seeded(), rule, { '@id': ror }], [seededRow, null, ror]] as const) {
+      const updates: Editor.CrateDraft[] = []
+      const mounted = await mount('author', updates, draft, { rule: asked, always: true })
+      await typeValue(element(mounted.root, (node) => node.tag === 'input'), ror)
+      expect(Editor.toRoCrate(updates[0])['@graph']).toContainEqual(expect.objectContaining({ '@id': './', author: written }))
+      mounted.app.unmount()
+    }
+  })
+
   it('deletes the property when its last value goes', async () => {
     const updates: Editor.CrateDraft[] = []
     const mounted = await mount('name', updates)

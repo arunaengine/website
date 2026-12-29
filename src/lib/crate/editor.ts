@@ -10,6 +10,7 @@ import { slugify, uniqueId } from '@/lib/profiles/emit'
 import { entityTypeWords } from '@/lib/profiles/entityTypes'
 import { isAbsoluteUri, isRecord, normalizeTypeUri, SCHEMA_ORG, termNameFromUri } from '@/lib/profiles/uri'
 import { datatypeKind, type VocabIndex, type VocabTerm } from '@/lib/profiles/vocabulary'
+import { primaryEntityInput } from '@/lib/profiles/sources'
 import { validateRequiredInstances } from '@/lib/profiles/validate'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
 import { classifyRoCrateSpecIri } from '@/lib/rocrateVersions'
@@ -35,6 +36,8 @@ export type DraftValueKind =
 export interface DraftValue {
   kind: DraftValueKind
   value: string
+  /** A URL a profile asks for as a link, so it is written as a reference. */
+  link?: boolean
 }
 
 export interface DraftEntity {
@@ -413,7 +416,7 @@ function dedupeReferences(list: DraftValue[]): DraftValue[] {
 }
 
 function jsonFrom(value: DraftValue): unknown {
-  if (value.kind === 'reference') return { '@id': value.value }
+  if (value.kind === 'reference' || (value.link && textKind(value.value) === 'url')) return { '@id': value.value }
   if (value.kind === 'boolean') return value.value === 'true'
   if (value.kind === 'number') {
     const parsed = Number(value.value)
@@ -840,11 +843,17 @@ function numeric(value: string, kind = 'number'): boolean {
   return kind !== 'integer' || Number.isInteger(Number(text))
 }
 
+/** Whether a rule takes a link outside the dataset, which is typed as a URL. */
+export function linksOutside(rule: ProfilePropertyRule | null | undefined): boolean {
+  return rule?.kind === 'entity' && primaryEntityInput(rule.entitySources) === 'existing-external'
+}
+
 /** The literal kind a property is meant to hold: the profile's rule first, else the vocabulary. */
-function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string, typed: ProfileShape[]): 'number' | 'text' | undefined {
+function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string, typed: ProfileShape[]): 'number' | 'text' | 'url' | undefined {
   const rule = shapeRule(shape, property)
   if (rule) {
     if (NUMERIC_KINDS.has(rule.kind)) return 'number'
+    if (linksOutside(rule)) return 'url'
     return rule.kind === 'text' || rule.kind === 'longtext' ? 'text' : undefined
   }
   const term = propertyTerm(vocab, property)
@@ -878,6 +887,9 @@ export function alignValueKinds(
         // Only a profile's own rule may cost digits: "007" would be written as 7.
         const exact = String(Number(value.value)) === value.value.trim() || shapeRule(shape, property)
         if (expected === 'number' && value.kind === 'text' && numeric(value.value) && exact) return { ...value, kind: 'number' as const }
+        if (expected === 'url' && !value.link && (value.kind === 'url' || (isExternalReference(draft, value) && textKind(value.value) === 'url'))) {
+          return { kind: 'url' as const, value: value.value, link: true }
+        }
         if (expected === 'text' && value.kind === 'number') return { ...value, kind: 'text' as const }
         return value
       })

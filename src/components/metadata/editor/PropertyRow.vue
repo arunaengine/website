@@ -25,13 +25,13 @@ import {
   defaultValue,
   displayName,
   isExternalReference,
+  linksOutside,
   promoteValue,
   propertyLabel,
   propertyTerm,
   removeValue,
   rootId,
   setProperty,
-  updateValue,
   VALUE_KIND_LABELS,
   VALUE_PRESETS,
   type CrateDraft,
@@ -119,11 +119,11 @@ const multiple = computed(() => {
 })
 
 function set(index: number, value: string) {
-  if (!stored.value.length) {
-    emit('update', setProperty(props.draft, props.entity.id, props.property, value.trim() ? [{ ...blank.value, value }] : []))
-    return
-  }
-  emit('update', updateValue(props.draft, props.entity.id, props.property, index, value))
+  const typed = { value, ...(linksOutside(props.rule) ? { link: true } : {}) }
+  const list = stored.value.length
+    ? stored.value.map((entry, position) => (position === index ? { ...entry, ...typed } : entry))
+    : value.trim() ? [{ ...blank.value, ...typed }] : []
+  emit('update', setProperty(props.draft, props.entity.id, props.property, list))
 }
 
 function promote(index: number) {

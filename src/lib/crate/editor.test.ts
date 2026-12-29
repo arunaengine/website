@@ -20,6 +20,7 @@ import {
   removeEntity,
   removeValue,
   renameEntity,
+  setProperty,
   setTypes,
   toRoCrate,
   updateValue,
@@ -477,6 +478,33 @@ describe('live issues', () => {
     expect(findEntity(alignValueKinds(byRule, null, textRule), geo.entity.id)?.properties.latitude)
       .toEqual([{ kind: 'text', value: '50.6' }])
     expect(alignValueKinds(byRule, null, numberRule)).toBe(byRule)
+  })
+
+  it('writes a URL as a link only where the profile asks for one outside the dataset', () => {
+    const author = propertyRule({ valueName: 'author', kind: 'entity', entitySources: ['existing-external', 'existing-crate'] })
+    const profile = expectation({ root: shape('Root dataset', [author]) })
+    const orcid = 'https://orcid.org/0000-0002-1825-0097'
+    const typed = addValue(addValue(seeded(), './', 'author', { kind: 'url', value: orcid }), './', 'url', { kind: 'url', value: orcid })
+    const rootOf = (draft: CrateDraft) => (toRoCrate(draft)['@graph'] as Record<string, unknown>[]).find((node) => node['@id'] === './')
+
+    const draft = alignValueKinds(typed, null, profile)
+    expect(rootOf(draft)).toMatchObject({ author: [{ '@id': '#ada-lovelace' }, { '@id': orcid }], url: orcid })
+    expect(rootOf(alignValueKinds(typed, null, expectation()))).toMatchObject({ author: [{ '@id': '#ada-lovelace' }, orcid] })
+    // Text that is no address stays text, so nothing points at a thing that is not there.
+    expect(rootOf(updateValue(draft, './', 'author', 1, 'Ada'))).toMatchObject({ author: [{ '@id': '#ada-lovelace' }, 'Ada'] })
+
+    // Read back, the link stands in its URL row, and it stays a link without the profile.
+    const read = alignValueKinds(fromRoCrate(toRoCrate(draft)), null, profile)
+    expect(read.entities[0].properties.author).toEqual(draft.entities[0].properties.author)
+    expect(alignValueKinds(read, null, profile)).toBe(read)
+    expect(rootOf(alignValueKinds(read, null, null))).toEqual(rootOf(draft))
+  })
+
+  it('leaves an outside identifier that is no web address as it is stored', () => {
+    const author = propertyRule({ valueName: 'author', kind: 'entity', entitySources: ['existing-external'] })
+    const draft = setProperty(seeded(), './', 'author', [{ kind: 'reference', value: 'urn:uuid:1' }])
+
+    expect(alignValueKinds(draft, null, expectation({ root: shape('Root dataset', [author]) }))).toBe(draft)
   })
 
   it('keeps text whose digits a number would lose', () => {
