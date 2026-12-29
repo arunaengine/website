@@ -131,6 +131,22 @@ describe('making an applet', () => {
     expect(found.made.version).toBe(1)
   })
 
+  it('never writes over a source that changed after a commit without an answer', async () => {
+    const stopped = await makeApplet(NOTHING_MADE, INPUT, calls({ commitSource: silent }), {}, () => undefined)
+    // Someone else moved main to c9 meanwhile; the node refuses a commit that does not start there.
+    const commitSource = vi.fn(async (_id: string, body: { base: string }) => (body.base === 'c9' ? 'c10' : Promise.reject(new ApiError(412, 'main moved since base'))))
+    const moved = calls({ getSource: async () => ({ commit: 'c9', files: [{ path: 'applet/index.html', content: 'b3RoZXI=' }] }), commitSource })
+    let made = stopped.made
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await makeApplet(made, INPUT, moved, {}, () => undefined)
+      expect(result.failed).toMatchObject({ step: 'commit', unconfirmed: false, text: 'The source changed since you opened it. Nothing was saved. Read it again and redo your change.' })
+      expect(result.made).toMatchObject({ commit: null, version: null })
+      made = result.made
+    }
+    expect(commitSource.mock.calls.map(([, body]) => body.base)).toEqual(['c1', 'c1'])
+    expect(moved.releaseVersion).not.toHaveBeenCalled()
+  })
+
   it('reads the versions after a release without an answer', async () => {
     const api = calls()
     const result = await makeApplet({ ...NOTHING_MADE, applet: fresh, commit: 'c2', unsure: 'release' }, INPUT, api, {}, () => undefined)

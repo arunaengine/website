@@ -19,6 +19,8 @@ export interface Made {
   /** The path the Dataset was asked for at, to find it when its creation had no answer. */
   datasetPath?: string | null
   applet: Applet | null
+  /** The commit its files were first sent for; a source that moved on since is not written over. */
+  base?: string
   commit: string | null
   version: number | null
   /** A step that was sent without an answer; going on reads before it sends. */
@@ -158,8 +160,8 @@ export async function makeApplet(
     const id = made.applet!.applet_id
     if (!made.commit) {
       step = 'commit'
-      const base = (await readSource(id, false, calls, client)).commit
-      keep({ ...made, unsure: 'commit' })
+      const base = made.base ?? (await readSource(id, false, calls, client)).commit
+      keep({ ...made, base, unsure: 'commit' })
       keep({ ...made, commit: await calls.commitSource(id, { base, message: input.message, files: input.files }, client), unsure: null })
     }
     if (made.version === null) {
