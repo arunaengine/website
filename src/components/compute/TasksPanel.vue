@@ -204,7 +204,7 @@ const placeOptions = computed(() =>
   (['all', 'local', 'realm'] as const).map((where) => ({
     value: where,
     label: where === 'all' ? 'Everywhere' : where === 'local' ? 'This computer' : 'Realm',
-    count: shownTasks.value.filter((task) => inPlace(task, where)).length,
+    count: shownTasks.value.filter((task) => inPlace(task, where)).length + workflowRunsIn(where).length + startsIn(where).length,
   })),
 )
 
@@ -258,8 +258,9 @@ interface FailedNode { id: string | null; name: string }
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<FailedNode[]>([])
 const workflowTruncated = ref<string[]>([])
-const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => (place.value === 'all' || Boolean(run.local_only) === (place.value === 'local'))
-  && !startIds.value.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')))
+const workflowRunsIn = (where: Place) => workflowRuns.value.filter((run) => (where === 'all' || Boolean(run.local_only) === (where === 'local'))
+  && !startIds.value.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? ''))
+const placedWorkflowRuns = computed(() => workflowRunsIn(place.value))
 // `?workflow=` opens the list filtered, as the Workflows list and the run page of a start lead here.
 const workflowIds = ref<string[]>(listed(FILTER_KEYS.workflows))
 watch([kinds, stateGroups, workflowIds], ([kind, state, workflow]) => {
@@ -287,7 +288,8 @@ const startGroupId = computed(() => (startsShown.value ? activeGroupId.value ?? 
 const starts = useHostedStarts(startGroupId)
 const hostedFlows = useHostedWorkflows(startGroupId)
 const startIds = computed(() => new Set(starts.items.value.map((run) => run.firing_id)))
-const placedStarts = computed(() => (place.value === 'local' ? [] : starts.items.value))
+const startsIn = (where: Place) => (where === 'local' ? [] : starts.items.value)
+const placedStarts = computed(() => startsIn(place.value))
 function startName(run: HeldStart): string {
   const found = hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)
   if (found) return found.name
@@ -600,7 +602,7 @@ const stats = computed(() => {
     active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => !runEnded(run.state)).length,
     waiting: list.filter((task) => task.state === 'QUEUED' || task.state === 'INITIALIZING').length + flows.filter((run) => run.state === 'queued' || run.state === 'planning').length,
     time: !started ? '0s' : !times.length ? 'Unknown' : times.length < started ? `at least ${sum}` : sum,
-    started,
+    started: started + begun.length,
     nodes,
     local: list.filter((task) => isLocalRun(task.tags)).length + flows.filter((run) => Boolean(run.local_only)).length,
   }

@@ -786,6 +786,23 @@ describe('starts of workflows in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('counts workflows and their starts in each place and as started', async () => {
+    const workflowRun = (id: string, extra: Record<string, unknown>) => ({ run_id: id, group_id: 'g1', workflow_id: 'wf-1', version: '3', workflow_name: 'Align', state: 'succeeded', created_at: created, ...extra })
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', { local_only: true }), workflowRun('W2', {}), workflowRun('W3', { firing_id: 'F1' })] })
+    startItems.value = [start('F1', 'succeeded'), start('F2', 'skipped')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true, overview: true } })
+    await flush()
+    const counts = () => { for (const label of ['Everywhere 6', 'This computer 2', 'Realm 4']) expect(() => chip(mounted.root, label)).not.toThrow() }
+    counts()
+    // A skipped start never ran; the other one is started and completed.
+    const cards = content(mounted.root).replace(/\s+/g, ' ')
+    expect(cards).toContain('4/5 completed')
+    expect(cards).toContain('5 runs started')
+    await click(chip(mounted.root, 'This computer 2'))
+    counts()
+    mounted.app.unmount()
+  })
+
   it('names the schedule of a start only where its workflow has exactly one', async () => {
     const at = (time: string) => ({ kind: 'schedule', every: 'day', at: time, zone: 'UTC' })
     startItems.value = [start('F1', 'succeeded', { trigger_kind: 'schedule', trigger_event: { kind: 'schedule', at: created } })]
