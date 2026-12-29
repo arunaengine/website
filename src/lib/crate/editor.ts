@@ -426,7 +426,7 @@ function dedupeReferences(list: DraftValue[]): DraftValue[] {
 
 /** Whether a value is written as a reference: one by kind, or a web address asked for as a link. */
 export function pointsAway(value: DraftValue): boolean {
-  return value.kind === 'reference' || Boolean(value.link && isHttpUrl(value.value))
+  return value.kind === 'reference' || Boolean(value.link && isHttpUrl(value.value) && !/\s/.test(value.value.trim()))
 }
 
 function jsonFrom(value: DraftValue): unknown {

@@ -514,6 +514,7 @@ describe('live issues', () => {
     }
     expect(written(' https://orcid.org/0000-0002-1825-0097 ')).toEqual({ '@id': 'https://orcid.org/0000-0002-1825-0097' })
     expect(written('https://')).toBe('https://')
+    expect(written('https://example.org/ada Ada')).toBe('https://example.org/ada Ada')
   })
 
   it('leaves an outside identifier that is no web address as it is stored', () => {
