@@ -2,7 +2,8 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue, type HostNode } from '@/test/clientRender'
-import type { ApiClientOptions } from '@/lib/api'
+import { ApiError, type ApiClientOptions } from '@/lib/api'
+import { uploadSpent } from '@/lib/rocrateArchive'
 
 const Empty = defineComponent(() => () => null)
 const Slot = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
@@ -64,6 +65,7 @@ const CrateImportPanel = compileClientComponent(new URL('./CrateImportPanel.vue'
     importJobResult: () => null,
     uploadArchive,
     submitImport,
+    uploadSpent,
   },
 })
 
@@ -173,6 +175,22 @@ describe('CrateImportPanel', () => {
     expect(uploadArchive).toHaveBeenCalledTimes(2)
     expect(uploadArchive.mock.calls[1]![1]).toMatchObject({ baseUrl: 'https://node-2.test/api' })
     expect(submitImport.mock.calls[3]![1]).toMatchObject({ baseUrl: 'https://node-2.test/api' })
+    app.unmount()
+  })
+
+  it('uploads the archive again once its upload cannot be used any more', async () => {
+    uploadArchive.mockResolvedValueOnce({ upload_id: 'upload-1', size: 5 }).mockResolvedValueOnce({ upload_id: 'upload-2', size: 5 })
+    submitImport.mockRejectedValueOnce(new ApiError(409, 'Import conflict: the metadata path may already exist, the upload may already be claimed. (too many active jobs)'))
+      .mockRejectedValueOnce(new ApiError(400, 'That upload expired before the import started. Upload the archive again. (upload expired)'))
+      .mockResolvedValue({ job_id: 'job-1' })
+    const { root, app } = await mountApp(CrateImportPanel, { props: { active: true } })
+    await readyImport(root)
+    await click(importButton(root))
+    await click(importButton(root))
+    expect(uploadArchive).toHaveBeenCalledTimes(1)
+    await click(importButton(root))
+    expect(uploadArchive).toHaveBeenCalledTimes(2)
+    expect(submitImport.mock.calls[2]![0]).toMatchObject({ source: { upload_id: 'upload-2' } })
     app.unmount()
   })
 

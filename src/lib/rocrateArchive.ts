@@ -239,6 +239,13 @@ const ARTIFACT_MESSAGES: Record<number, string> = {
   410: 'The export artifact expired and was cleaned up. Run the export again.',
 }
 
+/** Whether an import failed over its upload, which expired, is gone or went into another import. */
+export function uploadSpent(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  const { status, message } = error
+  return status === 404 || (status === 400 && /upload expired/i.test(message)) || (status === 409 && /already claimed by job/i.test(message))
+}
+
 // POST /metadata/rocrate/uploads: raw streamed body, no timeout.
 export async function uploadArchive(
   file: File,

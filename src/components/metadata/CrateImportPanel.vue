@@ -20,7 +20,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isTerminalJobState } from '@/lib/jobs'
 import { errorMessage, formatBytes } from '@/lib/utils'
-import { ARCHIVE_FILE_ACCEPT, archiveMediaType, importJobResult, submitImport, uploadArchive } from '@/lib/rocrateArchive'
+import { ARCHIVE_FILE_ACCEPT, archiveMediaType, importJobResult, submitImport, uploadArchive, uploadSpent } from '@/lib/rocrateArchive'
 import { FolderOpen, Import, Upload } from '@lucide/vue'
 
 // active: the panel is on screen, so its target pickers may load.
@@ -174,7 +174,10 @@ async function startImport() {
     jobClient.value = target
     activeJobId.value = submitted.job_id
   } catch (err) {
-    if (current()) submitError.value = errorMessage(err)
+    if (!current()) return
+    submitError.value = errorMessage(err)
+    // The next attempt sends the archive again, since this upload cannot start an import any more.
+    if (uploadSpent(err)) uploadId.value = null
   } finally {
     if (run === importRun) busy.value = ''
   }
