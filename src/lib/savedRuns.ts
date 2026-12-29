@@ -49,7 +49,7 @@ export function savedTask(task: TesTask): TesTask {
 /** The container paths of the script and its package list, which open with a run and are changed there. */
 function scriptPaths(task: TesTask): string[] {
   const script = detectQuickRun(task)?.scriptInput.path
-  const configs = task.executors[0]!.command.filter((part) => part.startsWith('--config=')).map((part) => part.slice('--config='.length))
+  const configs = (task.executors[0]?.command ?? []).filter((part) => part.startsWith('--config=')).map((part) => part.slice('--config='.length))
   return script ? [script, ...configs] : []
 }
 

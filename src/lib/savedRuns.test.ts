@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedFor, exportRuns, importRuns, readSavedRuns, savedTask, secretNames, withRun, writeSavedRuns, type SavedRun } from './savedRuns'
+import { askableInputs, askedFor, exportRuns, importRuns, readSavedRuns, savedTask, secretNames, withRun, writeSavedRuns, type SavedRun } from './savedRuns'
 
 function memory(): Storage {
   const items = new Map<string, string>()
@@ -59,6 +59,7 @@ describe('saved runs', () => {
     // An older template can ask for its script, which opens with it instead.
     const task = { ...run('a').task, executors: [{ image: 'uv', command: ['uv', 'run', '/work/script.py'] }], inputs: [{ name: 'script.py', path: '/work/script.py', url: 's3://lab/script.py' }] }
     expect(askedFor({ ...run('a'), task, ask: { inputs: ['/work/script.py'], results: false } })).toEqual([])
+    expect(askableInputs({ ...run('a').task, executors: [] })).toHaveLength(2)
     const finished = { ...run('a').task, id: 't1', state: 'COMPLETE' as const, logs: [], creation_time: 'x' }
     expect(Object.keys(savedTask(finished)).sort()).toEqual(['executors', 'inputs', 'name'])
     const keyed = savedTask({ ...finished, tags: { 'aruna-engine.org/idempotency-key': 'k1', project: 'reef' } })
