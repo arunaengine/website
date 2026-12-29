@@ -585,12 +585,9 @@ function createStore(deps: CustomRunDeps) {
     const parsed = parseS3Url(native.url ?? '')
     if (!parsed) return
     const nodeId = native.source_node_id ?? entry.nodeId
-    customScript.value = true
-    setScriptPath(entry.path)
-    removeInputEntry(index)
     // A pick that would replace edited content asks in the picker dialog first.
     if (editorHasCustomContent.value) loadScriptOpen.value = true
-    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name, nodeId: nodeId && !deps.isLocalNode(nodeId) ? nodeId : null })
+    onScriptPick({ bucket: parsed.bucket, key: parsed.key, name: entry.name, nodeId: nodeId && !deps.isLocalNode(nodeId) ? nodeId : null, versionId: native.version_id, input: entry })
   }
 
   // ── Resources ──────────────────────────────────────────────────────────────
@@ -849,7 +846,9 @@ function createStore(deps: CustomRunDeps) {
   const loadScriptOpen = ref(false)
   const loadScriptBusy = ref(false)
   const loadScriptError = ref<string | null>(null)
-  const pendingScriptPick = ref<{ bucket: string; key: string; name: string; nodeId?: string | null } | null>(null)
+  /** `input` is the staged file that becomes the script once its content is read. */
+  type ScriptPick = { bucket: string; key: string; name: string; nodeId?: string | null; versionId?: string; input?: { path: string; url: string } }
+  const pendingScriptPick = ref<ScriptPick | null>(null)
   const editorHasCustomContent = computed(
     () => script.value.trim().length > 0 && !RUNTIMES.some((rt) => script.value === rt.template),
   )
@@ -859,7 +858,7 @@ function createStore(deps: CustomRunDeps) {
     if (fileName.endsWith('.sh')) return 'bash'
     return null
   }
-  function onScriptPick(entry: { bucket: string; key: string; name: string; nodeId?: string | null }) {
+  function onScriptPick(entry: ScriptPick) {
     pendingScriptPick.value = entry
     loadScriptError.value = null
     if (!editorHasCustomContent.value) void applyScriptPick()
@@ -871,7 +870,14 @@ function createStore(deps: CustomRunDeps) {
     loadScriptError.value = null
     try {
       if (!pick.nodeId && groupId.value) await s3.ensureSession(groupId.value)
-      const content = await (pick.nodeId ? s3.getObjectText(pick.bucket, pick.key, pick.nodeId) : s3.getObjectText(pick.bucket, pick.key))
+      // Another node is read with a session of its own, without changing the active one.
+      const reference = pick.nodeId && groupId.value ? await s3.referenceForNode(pick.nodeId, groupId.value) : undefined
+      const content = await s3.getObjectText(pick.bucket, pick.key, pick.nodeId ?? undefined, pick.versionId, reference)
+      if (pick.input) {
+        customScript.value = true
+        setScriptPath(pick.input.path)
+        inputs.value = inputs.value.filter((entry) => entry !== pick.input)
+      }
       const inferred = inferRuntimeId(pick.name)
       if (inferred && executorMode.value === 'runtime' && inferred !== runtimeId.value) {
         chooseRuntime(inferred)
@@ -890,10 +896,12 @@ function createStore(deps: CustomRunDeps) {
         dependencyVerification.value = {}
         for (const dependency of extracted.dependencies) void verifyDependency(dependency)
       }
-      selectedScript.value = { bucket: pick.bucket, key: pick.key, content, nodeId: pick.nodeId ?? null }
+      selectedScript.value = { bucket: pick.bucket, key: pick.key, content, nodeId: pick.nodeId ?? null, ...(pick.versionId && pick.input ? { ref: pick.input.url } : {}) }
       pendingScriptPick.value = null
       loadScriptOpen.value = false
     } catch (err) {
+      // The dialog is the one place that shows the reason.
+      loadScriptOpen.value = true
       loadScriptError.value = errorMessage(err)
     } finally {
       loadScriptBusy.value = false
@@ -904,7 +912,7 @@ function createStore(deps: CustomRunDeps) {
     pendingScriptPick.value = null
     loadScriptError.value = null
     loadScriptBusy.value = false
-  })
+  }, { flush: 'sync' })
 
   // ── Derived task ───────────────────────────────────────────────────────────
   const commandTokens = computed(() => tokenizeCommand(commandLine.value))

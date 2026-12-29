@@ -55,7 +55,7 @@ describe('run buckets', () => {
     const store = scope.run(() =>
       createCustomRun({
         runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
-        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {} } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {}, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
         myGroups: ref([]) as never,
         currentUser: ref({ id: 'user-1' }) as never,
         searchBuckets: searchBuckets as never,
@@ -82,7 +82,8 @@ describe('run buckets', () => {
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))
-    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2')
+    const session = { nodeId: 'node-2', groupId: 'g1', accessKeyId: 'key' }
+    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2', undefined, session)
     // Taken as a plain input and as the script again, it stays a file of that node.
     store.unmarkScript()
     expect(store.inputs.value.at(-1)).toMatchObject({ url: 's3://demo/tools/a.py', nodeId: 'node-2' })
@@ -90,14 +91,37 @@ describe('run buckets', () => {
     store.script.value = ''
     store.useInputAsScript(store.inputs.value.length - 1)
     await vi.waitFor(() => expect(store.selectedScript.value?.nodeId).toBe('node-2'))
-    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2')
+    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/a.py', 'node-2', undefined, session)
 
     // A file picked from another bucket names its node and version in the address.
     getObjectText.mockClear()
     store.script.value = ''
-    store.inputs.value.push({ kind: 'file', name: 'b.py', path: '/work/b.py', url: 'arn:aruna:realm:node-2:s3/demo/tools/b.py@01ARZ3NDEKTSV4RRFFQ69G5FAV' })
+    const version = '01ARZ3NDEKTSV4RRFFQ69G5FAV'
+    const url = `arn:aruna:realm:node-2:s3/demo/tools/b.py@${version}`
+    store.inputs.value.push({ kind: 'file', name: 'b.py', path: '/work/b.py', url })
     store.useInputAsScript(store.inputs.value.length - 1)
     await vi.waitFor(() => expect(store.selectedScript.value).toMatchObject({ key: 'tools/b.py', nodeId: 'node-2' }))
+    expect(getObjectText).toHaveBeenCalledWith('demo', 'tools/b.py', 'node-2', version, session)
+    expect(store.task.value.inputs?.[0]?.url).toBe(url)
+
+    // An edited script is replaced only once that is confirmed. Until then the file stays an input.
+    store.unmarkScript()
+    store.customScript.value = true
+    store.script.value = 'print("mine")'
+    const before = [store.inputs.value.length, store.scriptPath.value]
+    store.useInputAsScript(store.inputs.value.length - 1)
+    await nextTick()
+    expect(store.loadScriptOpen.value).toBe(true)
+    expect(store.pendingScriptPick.value?.name).toBe('b.py')
+    expect([store.inputs.value.length, store.scriptPath.value]).toEqual(before)
+    getObjectText.mockRejectedValueOnce(new Error('The node is away.'))
+    await store.applyScriptPick()
+    expect(store.loadScriptError.value).toBe('The node is away.')
+    expect(store.inputs.value).toHaveLength(before[0] as number)
+    await store.applyScriptPick()
+    expect(store.script.value).toBe('print(1)')
+    expect(store.inputs.value).toHaveLength((before[0] as number) - 1)
+    expect(store.scriptPath.value).toBe('/work/b.py')
     scope.stop()
   })
 
@@ -401,7 +425,7 @@ describe('loading a stored script', () => {
     const store = scope.run(() =>
       createCustomRun({
         runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
-        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {} } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {}, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
         myGroups: ref([]) as never,
         currentUser: ref({ id: 'user-1' }) as never,
         searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,
@@ -436,7 +460,7 @@ describe('loading a Python script with inline dependencies', () => {
       const store = scope.run(() =>
         createCustomRun({
           runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
-          s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {} } as never,
+          s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {}, referenceForNode: async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'key' }) } as never,
           myGroups: ref([]) as never,
           currentUser: ref({ id: 'user-1' }) as never,
           searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,

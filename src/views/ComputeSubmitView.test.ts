@@ -941,7 +941,7 @@ describe('run page', () => {
     await click(button(mounted.root, 'Pick far script'))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
-    expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b')
+    expect(s3.getObjectText).toHaveBeenCalledWith('tools', 'count.py', 'node-b', undefined, { nodeId: 'node-b', groupId: 'group-id', accessKeyId: 'k-b' })
     searchBuckets.mockImplementation(async (q: string) => ({
       hits: q === 'tools'
         ? [{ bucket: q, node_id: 'node-id', group_id: 'group-id' }, { bucket: q, node_id: 'node-b', group_id: 'group-id' }]
