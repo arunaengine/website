@@ -8,7 +8,7 @@ export interface SavedRun {
   name: string
   savedAt: string
   task: TesTask
-  /** The node each input was picked on and each result goes to, by container path, where one is known. */
+  /** The node each input was picked on, by container path, and each result goes to, by `out:` and its path. */
   nodes?: Record<string, string>
   ask: {
     /** Container paths of the inputs chosen again at each start. */

@@ -1465,7 +1465,8 @@ function createStore(deps: CustomRunDeps) {
     await nextTick()
     for (const output of source.outputs ?? []) {
       const bucket = parseS3Url(output.url)?.bucket
-      if (bucket && nodes[output.path]) rememberResults({ bucket, nodeId: nodes[output.path]!, groupId: groupId.value })
+      const node = nodes[`out:${output.path}`]
+      if (bucket && node) rememberResults({ bucket, nodeId: node, groupId: groupId.value })
     }
     return notes
   }

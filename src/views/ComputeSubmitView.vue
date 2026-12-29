@@ -114,7 +114,7 @@ const savedRun = ref(false)
 const saveBlocked = computed(() =>
   (hasScript.value && !reuseSelectedScript.value) || newDependencyConfig.value ? 'Start the run before saving its script from run details.' : null,
 )
-/** The node of each picked input, of a stored script and of each chosen results bucket, by container path. */
+/** The nodes of the picked inputs, a stored script and the chosen results buckets, as `SavedRun.nodes` keeps them. */
 function pickedNodes(): Map<string, string> {
   const nodes = inputNodes(inputs.value)
   const script = hasScript.value && reuseSelectedScript.value ? selectedScript.value : null
@@ -123,7 +123,7 @@ function pickedNodes(): Map<string, string> {
   for (const output of task.value.outputs ?? []) {
     const chosen = resultsNode(parseS3Url(output.url)?.bucket ?? '')
     const results = chosen === undefined ? null : chosen ?? localNodeId.value
-    if (results) nodes.set(output.path, results)
+    if (results) nodes.set(`out:${output.path}`, results)
   }
   return nodes
 }
