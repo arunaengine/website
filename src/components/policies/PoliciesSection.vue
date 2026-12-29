@@ -113,7 +113,7 @@ watch(() => [props.scope, props.groupId], () => {
 }, { immediate: true })
 // Unsaved edits stay when the page is refreshed.
 watch(() => props.revision, () => {
-  if (!dirty.value) void load()
+  if (!dirty.value) void load(true)
 })
 
 function addPolicy() {

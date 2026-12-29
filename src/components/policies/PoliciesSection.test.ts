@@ -180,6 +180,23 @@ describe('the request policies of a scope', () => {
     app.unmount()
   })
 
+  it('keeps an edit that was made while the refreshed page was read', async () => {
+    const revision = ref(0)
+    const { root, app } = await mountApp(defineComponent({
+      setup: () => () => h(PoliciesSection, { scope: 'realm', canAdmin: true, revision: revision.value }),
+    }))
+    let answer = (_: unknown) => {}
+    getRealmPolicies.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    revision.value++
+    await flush()
+    await click(button(root, 'New policy'))
+    const edited = rows(root).length
+    answer({ policies: [STORED], set_hash: 'h3' })
+    await flush()
+    expect(rows(root)).toHaveLength(edited)
+    app.unmount()
+  })
+
   it('takes no edit of one group to another whose policies are read at the second try', async () => {
     getGroupPolicies.mockResolvedValueOnce({ policies: [STORED], set_hash: 'g1' })
     const groupId = ref('g1')
