@@ -496,6 +496,7 @@ const nextScope = computed(() => specFrom(plan.value, {
   ownVersion: plan.value.own.version ?? studio.pinned.value ?? 0,
   hasOwn: studio.hasTools.value,
   pathOf: choices.pathOf.value,
+  kept: studio.storedScope.value,
 }).scope as AutomationScope)
 const ownLine = computed(() => {
   if (!studio.hasTools.value) return null

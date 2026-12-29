@@ -258,6 +258,11 @@ export function useWorkflowStudio(options: StudioOptions) {
   const plan = shallowRef<Plan>(blankPlan())
   const savedPlan = ref(JSON.stringify(plan.value))
   const automation = shallowRef<Automation | null>(null)
+  /** What the stored scope holds: of the waiting change where there is one, as the plan on screen. */
+  const storedScope = computed(() => {
+    const loaded = automation.value?.pending?.spec ?? automation.value?.spec
+    return loaded ? { ...loaded.scope, triggers: loaded.triggers } : undefined
+  })
   const host = ref<string | null>(null)
   /** The version of the own tools the automation runs; null when it runs none yet. */
   const pinned = ref<number | null>(null)
@@ -939,14 +944,12 @@ export function useWorkflowStudio(options: StudioOptions) {
       }
       const client = await nodeClientReady(host.value ?? options.node?.() ?? null, epoch)
       const sendTools = tools && (toolsDirty.value || !workflowId)
-      // The plan on screen comes from the waiting change where there is one, and so does its scope.
-      const loaded = stored?.pending?.spec ?? stored?.spec
       const spec = specFrom(sentPlan, {
         ownWorkflow: workflowId,
         ownVersion: sendTools ? (pinned.value ?? 0) : sentPlan.own.version ?? pinned.value ?? Number(baseVersion.value ?? 0),
         hasOwn: tools,
         pathOf: options.pathOf?.() ?? (() => null),
-        kept: loaded ? { ...loaded.scope, triggers: loaded.triggers } : undefined,
+        kept: storedScope.value,
       })
       const identity = { name: wanted, description: description.value.trim() }
       if (!tools) {
@@ -1099,6 +1102,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     description,
     plan,
     automation,
+    storedScope,
     host,
     pinned,
     refusal,

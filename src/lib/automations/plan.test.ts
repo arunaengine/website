@@ -124,6 +124,12 @@ describe('the plan of a stored workflow', () => {
     const scope = specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept }).scope!
     expect(scope.read).toEqual([`${node}/lost/raw/**`, `${node}/genomes/**`])
     expect(scope.write).toEqual(kept.write)
+    // Another folder of the watched bucket stays too, and each folder keeps its own node.
+    const elsewhere = '/realm/g/group/data/third/lost/ref/**'
+    const both = specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: true, pathOf, kept: { ...kept, read: [elsewhere, `${node}/lost/raw/**`] } }).scope!
+    expect(both.read).toEqual([`${node}/lost/raw/**`, elsewhere])
+    // Without a run nothing reads them any more.
+    expect(specFrom(plan, { ownWorkflow: null, ownVersion: 0, hasOwn: false, pathOf, kept }).scope!.read).toEqual([`${node}/lost/raw/**`])
   })
 
   it('leaves a bucket it cannot place out of the scope and drops OWN without tools', () => {

@@ -150,11 +150,11 @@ export interface SpecContext {
   kept?: Pick<AutomationSpec['scope'], 'metadata' | 'secrets'> & Partial<Pick<AutomationSpec['scope'], 'read' | 'write'> & Pick<AutomationSpec, 'triggers'>>
 }
 
-/** The bucket a scope path names; empty for the group's own path on a node. */
-const bucketOf = (path: string) => path.split('/')[NODE_PARTS] ?? ''
-/** `pathOf`, or the node of a stored path for a bucket whose node is not known here. */
+/** A scope path below its node: the bucket and the pattern inside it; empty for the group's own path. */
+const placeOf = (path: string) => path.split('/').slice(NODE_PARTS).join('/')
+/** `pathOf`, or the node of a stored path for a bucket whose node is not known here: of this folder first. */
 const placedBy = (pathOf: PathOf, stored: string[] = []): PathOf => (bucket, prefix) => {
-  const place = bucket && stored.find((path) => bucketOf(path) === bucket)
+  const place = stored.find((path) => placeOf(path) === `${bucket}/${prefix}**`) ?? stored.find((path) => bucket && placeOf(path).split('/')[0] === bucket)
   return pathOf(bucket, prefix) ?? (place ? `${place.split('/').slice(0, NODE_PARTS + 1).join('/')}/${prefix}**` : null)
 }
 
@@ -184,9 +184,9 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   }
   const readOf = placedBy(context.pathOf, context.kept?.read)
   const writeOf = placedBy(context.pathOf, context.kept?.write)
-  // A stored path that no stored trigger explains is what the runs read; only a trigger's own path goes with it.
-  const watched = (context.kept?.triggers ?? []).map((trigger) => (trigger.kind === 'data_uploaded' ? trigger.bucket : ''))
-  const others = (context.kept?.read ?? []).filter((path) => !watched.includes(bucketOf(path)))
+  // A stored path that no stored trigger explains is what the runs read, so it stays while there is a run.
+  const watched = (context.kept?.triggers ?? []).map((trigger) => (trigger.kind === 'data_uploaded' ? `${trigger.bucket}/${trigger.prefix ?? ''}**` : ''))
+  const others = stages.some((stage) => stage.kind === 'run') ? (context.kept?.read ?? []).filter((path) => !watched.includes(placeOf(path))) : []
   const read = [...plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [readOf(trigger.bucket, trigger.prefix ?? '')] : [])), ...others]
   const write = stages.flatMap((stage) => {
     if (stage.kind === 'run') return runPaths(writeOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
