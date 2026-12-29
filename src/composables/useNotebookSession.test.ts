@@ -384,7 +384,7 @@ describe('createNotebookSession', () => {
     expect(Object.keys(store.cellStates.value)).toEqual(['done'])
     // A session that ended while the page was away answers with its state alone.
     await store.attachSaved()
-    session.stream.emit({ id: 0, type: 'session', data: state({ state: 'ended' }) })
+    session.stream.emit({ id: 0, type: 'session', data: { ...state(), state: 'ended' } })
     expect(Object.keys(store.cellStates.value)).toEqual(['done'])
     session.getSessionState.mockResolvedValue(state({ state: 'ended', cells }))
     await store.attachSaved()
