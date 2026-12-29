@@ -77,6 +77,8 @@ const refreshFolder = vi.fn(async () => folder)
 const actionErrors = reactive(new Map<string, string>())
 const transfers = ref<DeviceApi.DeviceTransfer[]>([])
 const runSync = vi.fn(async () => undefined)
+const runError = ref<string | null>(null)
+const useDeviceSync = vi.fn((_options?: { poll?: boolean }) => ({ runSync, runError }))
 const unbind = vi.fn(async () => undefined)
 
 // Records what the dialog was opened with, which is the point of the gating.
@@ -165,7 +167,7 @@ const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue'
   '@/components/desktop/ReplaceLocalDialog.vue': moduleDefault(ReplaceLocalDialogStub),
   '@/components/desktop/StopSyncDialog.vue': moduleDefault(StopDialogStub),
   '@/components/desktop/FolderHistory.vue': moduleDefault(HistoryStub),
-  '@/composables/useDeviceSync': { useDeviceSync: () => ({ runSync }) },
+  '@/composables/useDeviceSync': { useDeviceSync },
   '@/composables/useDeviceTransfers': { useDeviceTransfers: () => ({ all: transfers }) },
   '@/composables/useRefresh': { useRefresh },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: () => 'lab node', isLocalNode: (id: string) => id === 'home' }) },
@@ -220,6 +222,7 @@ beforeEach(() => {
   entryAction.mockClear()
   sync.mockClear()
   runSync.mockClear()
+  runError.value = null
   entries.mockReset().mockResolvedValue({ entries: rows, next_cursor: null })
   actionErrors.clear()
   folder.last_error = null
@@ -456,6 +459,20 @@ describe('folder filters', () => {
     await click(rowButton(mounted.root, 'notes/new.md', 'Retry'))
     expect(sync).toHaveBeenCalledWith('f1')
     expect(runSync).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
+  })
+
+  it('shows why the device refused to try a given up upload again', async () => {
+    transfers.value = [DeviceApi.readTransfer({ id: 't1', folder_id: 'f1', path: 'notes/new.md', state: 'failed' }, 'upload')]
+    runSync.mockImplementationOnce(async () => void (runError.value = 'The device is busy.'))
+    const mounted = await mount()
+
+    await click(button(mounted.root, 'Sync now'))
+    await flush()
+
+    expect(content(mounted.root)).toContain('The device is busy.')
+    // Only a status that is read again ends the run, and lets the next Retry start one.
+    expect(useDeviceSync.mock.lastCall?.[0]?.poll).not.toBe(false)
     mounted.app.unmount()
   })
 

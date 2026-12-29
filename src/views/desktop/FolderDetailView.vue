@@ -64,7 +64,7 @@ const {
   actionErrors,
 } = useSyncedFolders()
 const { all: transfers } = useDeviceTransfers()
-const { runSync } = useDeviceSync({ poll: false })
+const { runSync, runError } = useDeviceSync()
 
 const folderId = computed(() => String(route.params.folderId ?? ''))
 const folder = computed(() => folders.value.find((entry) => entry.folder_id === folderId.value) ?? null)
@@ -176,10 +176,12 @@ async function loadPage(reset = true): Promise<void> {
 /** A failed file is retried by sweeping the folder again, a given up upload by the sync of the device. */
 async function retry(): Promise<void> {
   const folder = folderId.value
+  const resend = failedUploads.value > 0
   let failed: string | null = null
   actionError.value = null
   try {
-    await Promise.all([sync(folder), failedUploads.value && runSync()])
+    await Promise.all([sync(folder), resend && runSync()])
+    if (resend) failed = runError.value
   } catch (err) {
     failed = errorMessage(err)
   }
