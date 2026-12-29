@@ -12,6 +12,8 @@ const Empty = defineComponent(() => () => null)
 const databaseRows = ref<unknown[]>([])
 let extraInputs: unknown[] = []
 let askResults = false
+const groupId = ref('g1')
+const resultsChosen = ref(false)
 let envRows = ref<Array<{ key: string; value: string }>>([])
 const chooseResults = vi.fn()
 const SelectStub = defineComponent({
@@ -37,7 +39,8 @@ function custom() {
     inputs: ref([{ kind: 'folder', bucket: 'bakta-database', prefix: 'db/', name: 'db', basePath: '/work/in/db/', files: [], directory: true }, ...extraInputs]),
     outputRows: ref(askResults ? [{ path: '/work/out/', bucket: 'linked', key: 'runs/results/bakta-annotation/out/' }] : []),
     openInputs: ref([]),
-    resultsChosen: ref(false),
+    resultsChosen,
+    groupId,
     bucketOptions: ref(askResults ? [{ value: 'laptop', label: 'laptop' }] : []),
     bucketsLoaded: ref(true),
     envRows,
@@ -172,6 +175,21 @@ describe('saved run start', () => {
 
     expect(chooseResults).toHaveBeenLastCalledWith('linked', 'runs/')
     expect(nodes(root).find((node) => node.tag === 'select')!.props.modelValue).toBe('linked')
+    askResults = false
+  })
+
+  it('asks for the results again after a switch to another group', async () => {
+    askResults = true
+    const { root } = await mountApp(component)
+    const select = () => nodes(root).find((node) => node.tag === 'select')!
+    ;(select().props.onChange as (value: string) => void)('laptop')
+    await VueRuntime.nextTick()
+    resultsChosen.value = true
+    groupId.value = 'g2'
+    await VueRuntime.nextTick()
+
+    expect(select().props.modelValue).toBe('')
+    expect(resultsChosen.value).toBe(false)
     askResults = false
   })
 

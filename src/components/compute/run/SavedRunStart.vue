@@ -18,7 +18,7 @@ import { atOrBelow, entryPath, inputPlace, parseS3Url, type TesDataRefEntry } fr
 import { isSecretName } from '@/lib/savedRuns'
 import { Container, Database, File as FileIcon, Folder, KeyRound, Laptop, Lock, Package, Pencil, Star, FileInput, FileOutput } from '@lucide/vue'
 
-const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberResults, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
+const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberResults, resultsChosen, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
 
 const run = computed(() => savedStart.value?.run ?? null)
 const image = computed(() => run.value?.task.executors[0]?.image ?? '')
@@ -80,6 +80,13 @@ const resultsFolder = ref('')
 // The bucket and folder answer the results question as soon as a bucket is chosen.
 watch([resultsBucket, resultsFolder], ([bucket, folder]) => {
   if (bucket) chooseResults(bucket, folder)
+})
+// A switch to another group moves the results to one of its buckets, so the place is asked for again.
+watch(groupId, () => {
+  if (!run.value?.ask.results) return
+  resultsBucket.value = ''
+  resultsFolder.value = ''
+  resultsChosen.value = false
 })
 // A linked results folder fills the same fields, so they always show where the results go.
 function chooseHome(bucket: string, folder: string) {
