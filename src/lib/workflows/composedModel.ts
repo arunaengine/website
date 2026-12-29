@@ -211,17 +211,25 @@ export function fromDocument(document: Json): ReadResult {
   return { model, problems }
 }
 
+const allowsNull = (type: Json | undefined) => type === 'null' || (Array.isArray(type) && type.includes('null'))
+
+/** The kind a written type stands for: the first of a list that is not `null`, as uwe reads it. */
+function kindOf(type: Json | undefined): string {
+  const named = (Array.isArray(type) ? type : [type]).find((item) => typeof item === 'string' && item !== 'null')
+  return text(named) ?? (allowsNull(type) ? 'string' : 'file')
+}
+
 function readInput(name: string, spec: JsonObject): ModelInput {
   const formats = Array.isArray(spec.formats) ? spec.formats.filter((item): item is string => typeof item === 'string')
     : typeof spec.format === 'string' ? [spec.format] : []
   return {
     id: inputId(name),
     name,
-    type: text(spec.type) ?? 'file',
+    type: kindOf(spec.type),
     list: spec.list === true,
     pair: spec.pair === true,
     formats,
-    required: spec.required !== false,
+    required: has(spec, 'required') ? spec.required !== false : !allowsNull(spec.type),
     default: has(spec, 'default') ? spec.default : undefined,
     description: text(spec.description),
     raw: spec,
@@ -318,13 +326,14 @@ const unlessDefault = (raw: JsonObject, key: string, value: Json, fallback: Json
 function inputJson(input: ModelInput): JsonObject {
   const raw = input.raw
   const plural = has(raw, 'formats') || input.formats.length > 1
+  const type = has(raw, 'type') && input.type === kindOf(raw.type) ? raw.type : unlessDefault(raw, 'type', input.type, 'file')
   return merged(raw, [
-    ['type', unlessDefault(raw, 'type', input.type, 'file')],
+    ['type', type],
     ['list', unlessDefault(raw, 'list', input.list, false)],
     ['pair', unlessDefault(raw, 'pair', input.pair, false)],
     ['format', !plural && input.formats.length ? input.formats[0] : undefined],
     ['formats', plural ? input.formats : undefined],
-    ['required', unlessDefault(raw, 'required', input.required, true)],
+    ['required', unlessDefault(raw, 'required', input.required, !allowsNull(type))],
     ['default', input.default],
     ['description', input.description || undefined],
   ])

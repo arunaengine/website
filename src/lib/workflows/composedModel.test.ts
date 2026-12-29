@@ -143,6 +143,19 @@ describe('composed model round trip', () => {
     expect(steps(malformed).run.extra_args).toBe('-u')
   })
 
+  it('reads a type list as the engine does and leaves it as written around other changes', () => {
+    const inputs = { adapters: { type: ['file', 'null'] }, label: { type: ['string', 'null'] }, note: { type: 'null' }, reads: { type: ['file', 'null'], required: true } }
+    const { model } = readWorkflowText(workflowText(fromDocument({ uwe_version: '1', inputs, steps: { upper: { tool: 'upper' } } }).model))
+    expect(model.inputs.map((input) => [input.type, input.required])).toEqual([['file', false], ['string', false], ['string', false], ['file', true]])
+    expect(toDocument(addOutput(model, 'report')).inputs).toEqual(inputs)
+
+    const patched = (name: string, change: Partial<(typeof model)['inputs'][number]>) =>
+      (toDocument({ ...model, inputs: model.inputs.map((input) => (input.name === name ? { ...input, ...change } : input)) }).inputs as Record<string, unknown>)[name]
+    // A new type has no null, so what the list said is written out.
+    expect(patched('adapters', { type: 'directory' })).toEqual({ type: 'directory', required: false })
+    expect(patched('adapters', { required: true })).toEqual({ type: ['file', 'null'], required: true })
+  })
+
   it('lists what does not read as a composed workflow', () => {
     expect(readWorkflowText('uwe_version: "2"\nsteps:\n  a: {}\n').problems).toEqual([
       'uwe_version 2 is not known; this reader knows 1',
